@@ -93,6 +93,6 @@ pwsh -File eng/pack-preview.ps1
 
 SourceLink 绑定实际 Git 提交；主包 PDB 和符号包都嵌入产品源码。仓库已公开，但在线下载仍要求相同源码提交已推送；本工作流只做本地提交和验证，不自动 push。上传预览包前可先推送记录的源码提交；内嵌源码也可用于离线调试。
 
-[架构决策](docs/decisions/0001-stage-2-sdk.md) · [单包决策](docs/decisions/0002-preview-package.md) · [审查与修复](docs/validation/preview-1-review.md) · [阶段 2 原验证记录](docs/validation/phase-2-results.md) · [研究资料](docs/research/README.md)
+[架构决策](docs/decisions/0001-stage-2-sdk.md) · [单包决策](docs/decisions/0002-preview-package.md) · [审查与修复](docs/validation/preview-1-review.md) · [实际包验证与校验和](docs/validation/preview-1-release.md) · [阶段 2 原验证记录](docs/validation/phase-2-results.md) · [研究资料](docs/research/README.md)
 
 原创代码采用 [MIT](LICENSE)；PSL 数据保留 MPL-2.0，分发包的 SPDX 表达式为 MIT AND MPL-2.0。包内包含两份许可、第三方声明与 PSL 源数据，详见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。

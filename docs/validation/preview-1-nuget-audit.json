@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "parameters": "--vulnerable --include-transitive",
+  "sources": [
+    "https://api.nuget.org/v3/index.json"
+  ],
+  "projects": [
+    {
+      "path": "samples/PasskeySharp.SdkExample/PasskeySharp.SdkExample.csproj"
+    },
+    {
+      "path": "src/PasskeySharp/PasskeySharp.csproj"
+    },
+    {
+      "path": "tests/PasskeySharp.Core.Tests/PasskeySharp.Core.Tests.csproj"
+    },
+    {
+      "path": "tests/PasskeySharp.IntegrationTests/PasskeySharp.IntegrationTests.csproj"
+    }
+  ]
+}

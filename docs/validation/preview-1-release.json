@@ -1,0 +1,76 @@
+{
+  "packageId": "PasskeySharp",
+  "version": "0.1.0-preview.1",
+  "sourceCommit": "d5374a428b8948d931d29e3213e12c913f0835a7",
+  "nupkg": "artifacts/packages/0.1.0-preview.1/PasskeySharp.0.1.0-preview.1.nupkg",
+  "nupkgSha256": "CC60E567626C46D3BDDE83DBD251C2901AE0135468A39FACFA83CC469D8C41FE",
+  "snupkg": "artifacts/packages/0.1.0-preview.1/PasskeySharp.0.1.0-preview.1.snupkg",
+  "snupkgSha256": "D15B612A1CC7F9EC44751A0A6D4F7D43BC27F7412D02F7E3F6D92470775DC748",
+  "consumers": [
+    {
+      "package": "PasskeySharp",
+      "version": "0.1.0-preview.1",
+      "sourceCommit": "d5374a428b8948d931d29e3213e12c913f0835a7",
+      "framework": ".NET 10.0.15",
+      "os": "Microsoft Windows 10.0.26300",
+      "architecture": "X64",
+      "sdkAssembly": "PasskeySharp",
+      "informationalVersion": "0.1.0-preview.1+d5374a428b8948d931d29e3213e12c913f0835a7",
+      "productSourcesEmbeddedAndMatchedToGit": 14,
+      "sourceLinkRemoteFetch": "Not verified: this workflow does not push the local source commit. The repository is public; embedded source and commit mapping are validated offline.",
+      "checks": [
+        "real PackageReference and isolated cache",
+        "single implementation assembly",
+        "licenses/readme/XML docs",
+        "matching portable PDB and symbols",
+        "SourceLink commit mapping and embedded source hashes",
+        "deny by default",
+        "independent registration validation",
+        "allow-list and discoverable authentication",
+        "tamper rejection"
+      ],
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp",
+      "version": "0.1.0-preview.1",
+      "sourceCommit": "d5374a428b8948d931d29e3213e12c913f0835a7",
+      "framework": ".NET 11.0.0",
+      "os": "Microsoft Windows 10.0.26300",
+      "architecture": "X64",
+      "sdkAssembly": "PasskeySharp",
+      "informationalVersion": "0.1.0-preview.1+d5374a428b8948d931d29e3213e12c913f0835a7",
+      "productSourcesEmbeddedAndMatchedToGit": 14,
+      "sourceLinkRemoteFetch": "Not verified: this workflow does not push the local source commit. The repository is public; embedded source and commit mapping are validated offline.",
+      "checks": [
+        "real PackageReference and isolated cache",
+        "single implementation assembly",
+        "licenses/readme/XML docs",
+        "matching portable PDB and symbols",
+        "SourceLink commit mapping and embedded source hashes",
+        "deny by default",
+        "independent registration validation",
+        "allow-list and discoverable authentication",
+        "tamper rejection"
+      ],
+      "passed": true
+    }
+  ],
+  "remoteSourceFetchVerified": false,
+  "date": "2026-12-02",
+  "testExecutions": {
+    "net10": {
+      "core": 34,
+      "integration": 110
+    },
+    "net11": {
+      "core": 34,
+      "integration": 110
+    },
+    "total": 288,
+    "failed": 0,
+    "skipped": 0
+  },
+  "pushed": false,
+  "uploaded": false
+}
