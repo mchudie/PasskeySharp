@@ -12,7 +12,7 @@ using RpVerification = Fido2NetLib.Objects.UserVerificationRequirement;
 using var nativeProbe = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
 nativeProbe.Open();
 var nativeVersion = nativeProbe.ServerVersion;
-PackageInspection.Check(Version.Parse(nativeVersion) >= new Version(3, 54, 1), "Native SQLite includes the Windows WAL reopen fix");
+PackageInspection.Check(System.Version.Parse(nativeVersion) >= new System.Version(3, 54, 1), "Native SQLite includes the Windows WAL reopen fix");
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 var token = timeout.Token;
 if (args[0] is "register" or "authenticate")
