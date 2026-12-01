@@ -1,5 +1,7 @@
 # 0.1.0-preview.2 候选产物记录
 
+**历史候选记录：candidate.1 在首次托管发布前发现原生 SQLite WAL 重开缺陷；未上传。请以[正式发布记录](preview-2-publication.md)中的修复后提交和产物为准，不再上传下列历史候选。**
+
 日期：2026-12-02。候选包及独立 PackageReference 验收通过；NuGet 发布由维护者另行决定。审阅发现、签名边界修复与浏览器/终端记录见 [收尾审阅](preview-2-review.md)。
 
 ## 源码与构建

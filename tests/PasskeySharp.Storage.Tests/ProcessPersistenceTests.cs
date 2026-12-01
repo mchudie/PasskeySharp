@@ -82,7 +82,11 @@ public sealed class ProcessPersistenceTests
             Assert.Equal("CHECKPOINT " + phase, checkpoint);
             await child.Stop();
         }
-        await f.Reopen();
+        try { await f.Reopen(); }
+        catch (Microsoft.Data.Sqlite.SqliteException error)
+        {
+            throw new InvalidOperationException($"Crash reopen failed: SQLite {error.SqliteErrorCode}, extended {error.SqliteExtendedErrorCode}.", error);
+        }
         await f.Vault.UnlockAsync(f.Password, Token);
         var recovered = Assert.Single(await f.Vault.FindAsync("example.com", Token));
         Assert.Equal(committed, recovered.Id != existing.Id);

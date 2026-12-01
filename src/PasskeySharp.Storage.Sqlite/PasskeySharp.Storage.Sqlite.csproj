@@ -22,6 +22,8 @@
   <ItemGroup>
     <ProjectReference Include="../PasskeySharp/PasskeySharp.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+    <PackageReference Include="SQLite" />
     <PackageReference Include="BouncyCastle.Cryptography" />
     <None Include="../../docs/nuget/README.Sqlite.md" Pack="true" PackagePath="README.md" />
     <None Include="../../LICENSE" Pack="true" PackagePath="" />

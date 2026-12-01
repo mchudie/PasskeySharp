@@ -9,6 +9,10 @@ using PasskeySharp.Storage.Sqlite;
 using PasskeySharp.WebAuthn;
 using RpVerification = Fido2NetLib.Objects.UserVerificationRequirement;
 
+using var nativeProbe = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+nativeProbe.Open();
+var nativeVersion = nativeProbe.ServerVersion;
+PackageInspection.Check(Version.Parse(nativeVersion) >= new Version(3, 54, 1), "Native SQLite includes the Windows WAL reopen fix");
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 var token = timeout.Token;
 if (args[0] is "register" or "authenticate")
@@ -98,6 +102,7 @@ var authentication = await Run("authenticate");
 PackageInspection.Check(registration.GetProperty("pid").GetInt32() != authentication.GetProperty("pid").GetInt32(), "New process after registration exited");
 PackageInspection.Check(registration.GetProperty("credentialId").GetString() == authentication.GetProperty("credentialId").GetString(), "Original credential restored, not re-registered");
 Console.WriteLine(JsonSerializer.Serialize(new { package = "PasskeySharp.Storage.Sqlite", version = args[5], sourceCommit = args[2],
+    nativeSqliteVersion = nativeVersion,
     framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, productSourcesEmbeddedAndMatchedToGit = sourceFiles,
     registration, authentication, passed = true }, new JsonSerializerOptions { WriteIndented = true }));
 internal sealed record PublicState(byte[] Id, byte[] PublicKey, byte[] UserHandle);

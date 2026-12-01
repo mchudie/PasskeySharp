@@ -32,6 +32,8 @@ AES-256-GCM protects metadata and PKCS#8 separately. A random data key is wrappe
 
 The caller owns/disposes the vault. Lock after inactivity defaults to five minutes. Use ChangePasswordAsync to atomically rewrap the data key; successful password changes lock the current instance. Other instances detect changes at their next operation. Synchronous SQLite and KDF work use cooperative cancellation, not guaranteed immediate interruption.
 
+The adapter explicitly requires native SQLite 3.54.1 or later through SQLitePCLRaw's maintained packages, including the upstream Windows WAL shared-memory reopen fix. The main PasskeySharp package has no SQLite dependency.
+
 No backup, import/export, migration, password recovery, whole-file rollback/deletion protection, or hardware non-exportability is provided. Copied old databases retain their old password. Memory clearing is best effort. This is not a certified FIDO authenticator or a substitute for an independent security audit. Linux, macOS, AOT/trimming, WASM and browser-provider integration have not been validated.
 
 Original code is MIT licensed. Dependencies retain their licenses: Microsoft.Data.Sqlite (MIT), BouncyCastle.Cryptography (MIT), SQLitePCLRaw (Apache-2.0), SQLite engine (public domain), and PasskeySharp (MIT code with MPL-2.0 PSL data). License text and third-party notices are included; dependency packages supply their own notices.
