@@ -10,15 +10,15 @@ using PasskeySharp.Core;
 using PasskeySharp.WebAuthn;
 using RpVerification = Fido2NetLib.Objects.UserVerificationRequirement;
 
-if (args.Length != 5)
+if (args.Length != 6)
 {
-    Console.Error.WriteLine("Arguments: nupkg snupkg sourceCommit repositoryRoot consumerRoot");
+    Console.Error.WriteLine("Arguments: nupkg snupkg sourceCommit repositoryRoot consumerRoot version");
     return 2;
 }
 
 try
 {
-    var sourceFiles = PackageInspection.Verify(args[0], args[1], args[2], args[3], args[4]);
+    var sourceFiles = PackageInspection.Verify(args[0], args[1], args[2], args[3], args[4], args[5]);
     using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
     var token = cancellation.Token;
     var rp = new Fido2(new Fido2Configuration
@@ -107,7 +107,7 @@ try
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         package = "PasskeySharp",
-        version = "0.1.0-preview.1",
+        version = args[5],
         sourceCommit = args[2],
         framework = RuntimeInformation.FrameworkDescription,
         os = RuntimeInformation.OSDescription,
@@ -115,7 +115,7 @@ try
         sdkAssembly = typeof(PasskeyClient).Assembly.GetName().Name,
         informationalVersion = typeof(PasskeyClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion,
         productSourcesEmbeddedAndMatchedToGit = sourceFiles,
-        sourceLinkRemoteFetch = "Not verified: this workflow does not push the local source commit. The repository is public; embedded source and commit mapping are validated offline.",
+        sourceLinkRemoteFetch = "Not verified: embedded source and commit mapping are validated offline; remote retrieval is not exercised.",
         checks = new[] { "real PackageReference and isolated cache", "single implementation assembly", "licenses/readme/XML docs",
             "matching portable PDB and symbols", "SourceLink commit mapping and embedded source hashes",
             "deny by default", "independent registration validation", "allow-list and discoverable authentication", "tamper rejection" },

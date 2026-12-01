@@ -13,13 +13,12 @@ using PasskeySharp.WebAuthn;
 
 internal static class PackageInspection
 {
-    private const string Version = "0.1.0-preview.1";
     private const string Repository = "https://github.com/mchudie/PasskeySharp";
     private const string PslHash = "457C31334137A1EB0759A4B81C87D0EECD4E1F6D3EE25A05B7C2837CBC2AA7F2";
     private static readonly Guid SourceLinkKind = new("CC110556-A091-4D38-9FEC-25AB9A351A6A");
     private static readonly Guid EmbeddedSourceKind = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
 
-    internal static int Verify(string package, string symbols, string commit, string repositoryRoot, string consumerRoot)
+    internal static int Verify(string package, string symbols, string commit, string repositoryRoot, string consumerRoot, string version)
     {
         using var zip = ZipFile.OpenRead(package);
         using var symbolZip = ZipFile.OpenRead(symbols);
@@ -27,7 +26,7 @@ internal static class PackageInspection
         var nuspec = XDocument.Load(nuspecStream);
         var metadata = nuspec.Root!.Elements().Single(e => e.Name.LocalName == "metadata");
         string Value(string name) => metadata.Elements().Single(e => e.Name.LocalName == name).Value;
-        Check(Value("id") == "PasskeySharp" && Value("version") == Version, "Package identity/version");
+        Check(Value("id") == "PasskeySharp" && Value("version") == version, "Package identity/version");
         Check(Value("license") == "MIT AND MPL-2.0", "Code and data license expression");
         Check(Value("authors").Length > 0 && Value("description").Contains("Not production-ready", StringComparison.OrdinalIgnoreCase), "Preview metadata");
         var repo = metadata.Elements().Single(e => e.Name.LocalName == "repository");
@@ -51,12 +50,12 @@ internal static class PackageInspection
         Check(SHA256.HashData(dll).SequenceEqual(SHA256.HashData(File.ReadAllBytes(typeof(PasskeyClient).Assembly.Location))), "Consumer loaded the packaged SDK bytes");
         Check(typeof(PasskeyClient).Assembly == typeof(SoftwareAuthenticator).Assembly, "Core and WebAuthn share the implementation assembly");
         Check(typeof(PasskeyClient).Assembly.GetName().Name == "PasskeySharp", "Assembly name");
-        Check(typeof(PasskeyClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion == Version + "+" + commit, "Informational version includes source commit");
+        Check(typeof(PasskeyClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion == version + "+" + commit, "Informational version includes source commit");
         Check(!typeof(PasskeyClient).Assembly.GetTypes().Any(t => t.Name.Contains("Simulated") || t.Name.Contains("AlwaysApprove")), "No test approval implementation in the package");
 
         using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(consumerRoot, "obj", "project.assets.json")));
-        Check(assets.RootElement.GetProperty("libraries").GetProperty("PasskeySharp/" + Version).GetProperty("type").GetString() == "package", "Actual PackageReference, not ProjectReference");
-        var cachedPackage = Path.Combine(consumerRoot, ".packages", "passkeysharp", Version, "passkeysharp." + Version + ".nupkg");
+        Check(assets.RootElement.GetProperty("libraries").GetProperty("PasskeySharp/" + version).GetProperty("type").GetString() == "package", "Actual PackageReference, not ProjectReference");
+        var cachedPackage = Path.Combine(consumerRoot, ".packages", "passkeysharp", version, "passkeysharp." + version + ".nupkg");
         Check(SHA256.HashData(File.ReadAllBytes(cachedPackage)).SequenceEqual(SHA256.HashData(File.ReadAllBytes(package))), "Fresh isolated cache contains the generated nupkg");
 
         var pdb = Read(zip, "lib/net10.0/PasskeySharp.pdb");

@@ -1,4 +1,4 @@
-# PasskeySharp 0.1.0-preview.1
+# PasskeySharp
 
 **Early preview — not production-ready. APIs may change. Credentials exist only in process memory and are lost when that process exits.**
 
@@ -7,7 +7,7 @@ PasskeySharp is an in-process C# WebAuthn software authenticator SDK targeting .
 ## Install
 
 ```sh
-dotnet add package PasskeySharp --version 0.1.0-preview.1
+dotnet add package PasskeySharp --prerelease
 ```
 
 ## High-level API
@@ -63,6 +63,6 @@ Use disposable test credentials. Do not rely on this preview for accounts that r
 
 PasskeySharp source code is MIT licensed. The embedded Public Suffix List remains MPL-2.0, so the package license expression is `MIT AND MPL-2.0`. The package includes LICENSE, THIRD-PARTY-NOTICES.md, the full PSL license, and the unmodified PSL source data.
 
-Portable PDBs include SourceLink metadata and embedded product source. A separate symbol package is also produced. The repository is public, but remote source retrieval still requires the corresponding source commit to have been pushed. This packaging workflow does not push commits or claim that remote retrieval was tested. Embedded source supports offline inspection/debugging.
+Portable PDBs include SourceLink metadata and embedded product source. A separate symbol package is also produced. GitHub Actions builds published packages from the source commit shown in the workflow run. Local packaging requires a clean committed tree; remote source retrieval requires that commit to be pushed. Package validation checks embedded source and commit mapping offline. Embedded source supports offline inspection/debugging.
 
 The runtime dependencies are System.Formats.Cbor and Nager.PublicSuffix. Fido2 and test frameworks are used only in validation projects and are not dependencies of this package.

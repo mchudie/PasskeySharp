@@ -1,11 +1,26 @@
 param(
-    [string]$PackageDirectory = ''
+    [string]$PackageDirectory = '',
+    [string]$Version = ''
 )
 $ErrorActionPreference = 'Stop'
 Get-Command dotnet, git | Out-Null
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $repoRoot
-$version = '0.1.0-preview.1'
+if (-not $Version) {
+    [xml]$buildProperties = Get-Content -LiteralPath (Join-Path $repoRoot 'Directory.Build.props') -Raw
+    $Version = $buildProperties.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+}
+# Require a canonical, path-safe SemVer without build metadata. NuGet normalizes other forms.
+if ($Version -cnotmatch '\A(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9a-z-]+(\.[0-9a-z-]+)*)?\z') {
+    throw 'Version must be major.minor.patch with an optional lowercase prerelease suffix, for example 0.1.0-preview.2.'
+}
+if ($Version.Contains('-')) {
+    foreach ($label in $Version.Substring($Version.IndexOf('-') + 1).Split('.')) {
+        if ($label -match '^0[0-9]+$') { throw 'Numeric prerelease identifiers must not have leading zeroes.' }
+    }
+}
+$versionProperty = "-p:Version=$Version"
+$consumerVersionProperty = "-p:PasskeySharpVersion=$Version"
 
 function Invoke-CheckedDotnet {
     param([string[]]$Arguments)
@@ -29,10 +44,10 @@ New-Item -ItemType Directory -Force -Path $verificationRoot | Out-Null
 $env:VSTEST_ARTIFACTS_DIRECTORY = Join-Path $repoRoot 'artifacts/vstest'
 New-Item -ItemType Directory -Force -Path $env:VSTEST_ARTIFACTS_DIRECTORY | Out-Null
 
-Invoke-CheckedDotnet -Arguments @('restore', 'PasskeySharp.slnx', '--locked-mode')
-Invoke-CheckedDotnet -Arguments @('build', 'PasskeySharp.slnx', '-c', 'Release', '--no-restore', '-p:ContinuousIntegrationBuild=true')
-Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore')
-Invoke-CheckedDotnet -Arguments @('pack', 'src/PasskeySharp/PasskeySharp.csproj', '-c', 'Release', '--no-build', '--no-restore', '-p:ContinuousIntegrationBuild=true', '--output', $PackageDirectory)
+Invoke-CheckedDotnet -Arguments @('restore', 'PasskeySharp.slnx', '--locked-mode', $versionProperty)
+Invoke-CheckedDotnet -Arguments @('build', 'PasskeySharp.slnx', '-c', 'Release', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty)
+Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore', $versionProperty)
+Invoke-CheckedDotnet -Arguments @('pack', 'src/PasskeySharp/PasskeySharp.csproj', '-c', 'Release', '--no-build', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty, '--output', $PackageDirectory)
 
 $package = Join-Path $PackageDirectory "PasskeySharp.$version.nupkg"
 $symbols = Join-Path $PackageDirectory "PasskeySharp.$version.snupkg"
@@ -61,12 +76,12 @@ $config = @"
 "@
 [System.IO.File]::WriteAllText((Join-Path $consumer 'NuGet.Config'), $config, [System.Text.UTF8Encoding]::new($false))
 $consumerProject = Join-Path $consumer 'PackageConsumer.csproj'
-Invoke-CheckedDotnet -Arguments @('restore', $consumerProject, '--configfile', (Join-Path $consumer 'NuGet.Config'), '--packages', (Join-Path $consumer '.packages'), '--no-cache')
+Invoke-CheckedDotnet -Arguments @('restore', $consumerProject, '--configfile', (Join-Path $consumer 'NuGet.Config'), '--packages', (Join-Path $consumer '.packages'), '--no-cache', $consumerVersionProperty)
 
 $consumerResults = @()
 foreach ($framework in @('net10.0', 'net11.0')) {
-    Invoke-CheckedDotnet -Arguments @('build', $consumerProject, '-c', 'Release', '-f', $framework, '--no-restore')
-    $result = & dotnet run --project $consumerProject -c Release -f $framework --no-build --no-restore -- $package $symbols $commit $repoRoot $consumer
+    Invoke-CheckedDotnet -Arguments @('build', $consumerProject, '-c', 'Release', '-f', $framework, '--no-restore', $consumerVersionProperty)
+    $result = & dotnet run --project $consumerProject -c Release -f $framework --no-build --no-restore $consumerVersionProperty -- $package $symbols $commit $repoRoot $consumer $Version
     if ($LASTEXITCODE -ne 0) { throw "Package consumer failed on $framework" }
     $result | Write-Output
     $json = $result -join [Environment]::NewLine

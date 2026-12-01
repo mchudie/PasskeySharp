@@ -1,0 +1,144 @@
+name: Publish NuGet
+run-name: "NuGet ${{ inputs.version }} / ${{ inputs.publish && 'publish' || 'validate only' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version, for example 0.1.0-preview.2"
+        required: true
+        type: string
+      publish:
+        description: "Upload to NuGet.org (unchecked = validate package and OIDC only)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-publish
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  build:
+    name: Build and verify package
+    if: github.repository == 'mchudie/PasskeySharp'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - name: Require main branch
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') {
+            throw 'Run this workflow from the main branch.'
+          }
+
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install .NET SDKs and runtimes
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+          global-json-file: global.json
+
+      - name: Build, test, pack, and verify independent consumers
+        id: package
+        env:
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: |
+          ./eng/pack-preview.ps1 -Version $env:PACKAGE_VERSION
+          $manifest = Get-Content -LiteralPath "artifacts/packages/$env:PACKAGE_VERSION/verification.json" -Raw | ConvertFrom-Json
+          "version=$($manifest.version)" >> $env:GITHUB_OUTPUT
+          "Verified PasskeySharp $($manifest.version) from commit $($manifest.sourceCommit)." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Save verified package, symbols, and validation manifest
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PasskeySharp-${{ steps.package.outputs.version }}
+          path: |
+            artifacts/packages/${{ steps.package.outputs.version }}/PasskeySharp.${{ steps.package.outputs.version }}.nupkg
+            artifacts/packages/${{ steps.package.outputs.version }}/PasskeySharp.${{ steps.package.outputs.version }}.snupkg
+            artifacts/packages/${{ steps.package.outputs.version }}/verification.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Authenticate and optionally publish
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      id-token: write
+    env:
+      PACKAGE_VERSION: ${{ needs.build.outputs.version }}
+      NUGET_USER: ${{ vars.NUGET_USER }}
+    steps:
+      - name: Download this run's verified artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: artifacts/publish
+          merge-multiple: true
+
+      - name: Install .NET CLI
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.1xx
+
+      - name: Check identity and package hashes
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_USER)) {
+            throw 'Set the NUGET_USER variable in the nuget GitHub environment.'
+          }
+          $manifest = Get-Content -LiteralPath 'artifacts/publish/verification.json' -Raw | ConvertFrom-Json
+          if ($manifest.packageId -cne 'PasskeySharp' -or $manifest.version -cne $env:PACKAGE_VERSION -or $manifest.sourceCommit -cne $env:GITHUB_SHA) {
+            throw 'Package identity or source commit does not match this workflow run.'
+          }
+          foreach ($extension in @('nupkg', 'snupkg')) {
+            $file = "artifacts/publish/PasskeySharp.$env:PACKAGE_VERSION.$extension"
+            $expectedHash = $manifest."${extension}Sha256"
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expectedHash) {
+              throw "Package hash mismatch: $file"
+            }
+          }
+
+      - name: Authenticate to NuGet with GitHub OIDC
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        with:
+          user: ${{ env.NUGET_USER }}
+
+      - name: Publish package and accompanying symbols
+        if: inputs.publish
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "artifacts/publish/PasskeySharp.$env:PACKAGE_VERSION.nupkg" --api-key "$env:NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet package or symbol upload failed.' }
+
+      - name: Report result
+        env:
+          PUBLISH_REQUESTED: ${{ inputs.publish }}
+        run: |
+          if ($env:PUBLISH_REQUESTED -eq 'true') {
+            "Uploaded PasskeySharp $env:PACKAGE_VERSION and its symbols to NuGet.org. Registry validation and indexing may take additional time." >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            "Validation succeeded for PasskeySharp $env:PACKAGE_VERSION, including NuGet Trusted Publishing authentication. No package was uploaded." >> $env:GITHUB_STEP_SUMMARY
+          }

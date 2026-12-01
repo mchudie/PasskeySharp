@@ -40,13 +40,15 @@ dotnet run --project samples/PasskeySharp.SdkExample -- https://login.example.co
 
 ## 安装与预览包
 
-本任务生成本地包，由维护者手动上传。包上传到 NuGet.org 后，使用：
+预览包已发布到 [NuGet.org](https://www.nuget.org/packages/PasskeySharp/)。安装指定版本：
 
 ```powershell
 dotnet add package PasskeySharp --version 0.1.0-preview.1
 ```
 
 本地包输出：artifacts/packages/0.1.0-preview.1/PasskeySharp.0.1.0-preview.1.nupkg；符号包为同名 .snupkg。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离 NuGet 缓存和本地 package source mapping，避免误用项目引用或旧缓存。
+
+后续版本通过 [Publish NuGet](https://github.com/mchudie/PasskeySharp/actions/workflows/publish-nuget.yml) 手动触发发布。填写版本号，默认只验证包与 NuGet OIDC 身份认证；勾选 `publish` 后才上传。配置、产物和本地用法见[发布说明](docs/nuget/publishing.md)。
 
 ## 安全边界
 
@@ -89,9 +91,11 @@ dotnet build PasskeySharp.slnx -c Release --no-restore
 dotnet test PasskeySharp.slnx -c Release --no-build --no-restore
 # 已提交、干净工作区：构建、测试、打包和独立包消费；不会上传或 push
 pwsh -File eng/pack-preview.ps1
+# 指定版本，仍然只构建和验证
+pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.2
 ```
 
-SourceLink 绑定实际 Git 提交；主包 PDB 和符号包都嵌入产品源码。仓库已公开，但在线下载仍要求相同源码提交已推送；本工作流只做本地提交和验证，不自动 push。上传预览包前可先推送记录的源码提交；内嵌源码也可用于离线调试。
+SourceLink 绑定实际 Git 提交；主包 PDB 和符号包都嵌入产品源码。GitHub Actions 从 `main` 的对应提交构建发布包。本地打包要求干净的已提交工作区，在线下载源码还要求该提交已推送；内嵌源码也可用于离线调试。包验证检查源码和提交映射，不宣称已经测试远程源码下载。
 
 [架构决策](docs/decisions/0001-stage-2-sdk.md) · [单包决策](docs/decisions/0002-preview-package.md) · [审查与修复](docs/validation/preview-1-review.md) · [实际包验证与校验和](docs/validation/preview-1-release.md) · [阶段 2 原验证记录](docs/validation/phase-2-results.md) · [研究资料](docs/research/README.md)
 

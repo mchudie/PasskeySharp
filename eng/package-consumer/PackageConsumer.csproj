@@ -4,7 +4,10 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="PasskeySharp" Version="[0.1.0-preview.1]" />
+    <PackageReference Include="PasskeySharp" Version="[$(PasskeySharpVersion)]" />
     <PackageReference Include="Fido2" Version="[4.3.3]" />
   </ItemGroup>
+  <Target Name="RequirePasskeySharpVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild">
+    <Error Condition="'$(PasskeySharpVersion)' == ''" Text="Run eng/pack-preview.ps1 or supply -p:PasskeySharpVersion with the exact package version to verify." />
+  </Target>
 </Project>
