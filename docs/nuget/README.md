@@ -41,7 +41,7 @@ Missing interaction defaults to denial. `CallbackUserInteraction` adapts a host-
 
 A new client can reuse the same store within the process. The caller owns and disposes the store. No browser, REST service, desktop UI, Windows Hello, TPM, or physical key is required by the SDK.
 
-The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite vault, password unlock, and per-operation local password verification. It depends on this main package; installing only PasskeySharp does not install SQLite or BouncyCastle. Version 0.1.0-preview.2 is prepared as a local candidate until the maintainer decides to publish. See the repository's `docs/stage-3-demo.md` for usage and persistence validation. Core exposes authenticated encrypted storage envelopes, session invalidation, and a short signing guard for trusted adapters without adding database dependencies to this package.
+The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite vault, password unlock, and per-operation local password verification. It depends on this main package; installing only PasskeySharp does not install SQLite or BouncyCastle. Both 0.1.0-preview.2 packages are available on NuGet.org. See the repository's `docs/stage-3-demo.md` for usage and persistence validation. Core exposes authenticated encrypted storage envelopes, session invalidation, and a short signing guard for trusted adapters without adding database dependencies to this package.
 
 ## Security and scope
 

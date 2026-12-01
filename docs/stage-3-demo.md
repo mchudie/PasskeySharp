@@ -1,6 +1,6 @@
 # 阶段 3：运行独立 RP 与持久化 SDK 示例
 
-当前源码包含可选的 SQLite 保险库和两个独立演示进程；尚未为阶段 3 发布 NuGet 包。仅使用可丢弃测试账号、测试密码和测试目录。协议仍为 ES256/none，示例不接管 `navigator.credentials`。
+当前源码包含可选的 SQLite 保险库和两个独立演示进程；主包与适配器已以 0.1.0-preview.2 发布到 NuGet.org。仅使用可丢弃测试账号、测试密码和测试目录。协议仍为 ES256/none，示例不接管 `navigator.credentials`。
 
 ## 构建
 
@@ -58,7 +58,7 @@ dotnet run --project samples/PasskeySharp.Demo.Client -c Release --no-build -- c
 
 ## 嵌入普通 .NET 程序
 
-阶段 3 可引用 `src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj`，或从本地候选包目录安装 `PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2`，同时获得主库。独立使用主包不会引入 SQLite。SDK 不需要启动 demo、REST、桌面 UI 或浏览器。宿主仍提供受信上下文、真实同意与密码提示：
+阶段 3 可引用 `src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj`，或从 NuGet.org 安装 `PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2`，同时获得主库。独立使用主包不会引入 SQLite。SDK 不需要启动 demo、REST、桌面 UI 或浏览器。宿主仍提供受信上下文、真实同意与密码提示：
 
 ```csharp
 using PasskeySharp.Storage.Sqlite;

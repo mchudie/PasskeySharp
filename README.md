@@ -1,6 +1,6 @@
 # PasskeySharp
 
-**早期预览，不宣称生产可用。当前源码为阶段 3 / 0.1.0-preview.2 候选版，API 与保险库格式仍可能变化。已发布的 0.1.0-preview.1 仅支持内存凭据；preview.2 主包与 SQLite 适配器先生成本地候选包，由维护者决定是否发布。**
+**早期预览，不宣称生产可用。阶段 3 的 0.1.0-preview.2 主包与可选 SQLite 适配器已发布到 NuGet.org；API 与保险库格式仍可能变化。仅使用可丢弃测试凭据。**
 
 PasskeySharp 是可以直接嵌入普通 .NET 进程的 WebAuthn 软件认证器 SDK。最低目标 .NET 10；目前实际验证范围为 Windows x64 上的 .NET 10/11。
 
@@ -40,13 +40,15 @@ dotnet run --project samples/PasskeySharp.SdkExample -- https://login.example.co
 
 ## 安装与预览包
 
-预览包已发布到 [NuGet.org](https://www.nuget.org/packages/PasskeySharp/)。安装指定版本：
+预览包：[PasskeySharp](https://www.nuget.org/packages/PasskeySharp/0.1.0-preview.2)、[PasskeySharp.Storage.Sqlite](https://www.nuget.org/packages/PasskeySharp.Storage.Sqlite/0.1.0-preview.2)。按需安装指定版本：
 
 ```powershell
-dotnet add package PasskeySharp --version 0.1.0-preview.1
+dotnet add package PasskeySharp --version 0.1.0-preview.2
+# 需要持久化时，适配器会同时依赖主包
+dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
 ```
 
-本地包输出：artifacts/packages/0.1.0-preview.1/PasskeySharp.0.1.0-preview.1.nupkg；符号包为同名 .snupkg。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离 NuGet 缓存和本地 package source mapping，避免误用项目引用或旧缓存。
+实际发布提交、上传与下载校验和、NuGet.org 隔离缓存安装结果见 [preview.2 发布记录](docs/validation/preview-2-publication.md)。发布过程中采用上游 SQLite 修复解决了 Windows WAL 重开问题。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离缓存和明确的包源映射。
 
 后续版本通过 [Publish NuGet](https://github.com/mchudie/PasskeySharp/actions/workflows/publish-nuget.yml) 手动触发发布。填写版本号，默认只验证包与 NuGet OIDC 身份认证；勾选 `publish` 后才上传。配置、产物和本地用法见[发布说明](docs/nuget/publishing.md)。
 

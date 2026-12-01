@@ -8,7 +8,7 @@ Optional in-process SQLite credential storage and local password verification fo
 dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
 ```
 
-Version 0.1.0-preview.2 is a candidate until the maintainer publishes it. For local validation, use the generated package directory as a NuGet source.
+Version 0.1.0-preview.2 is available on NuGet.org. For testing a future local candidate, use its generated package directory as a NuGet source.
 
 ```csharp
 using PasskeySharp.Storage.Sqlite;

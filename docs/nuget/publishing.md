@@ -38,7 +38,7 @@ NuGet.org 的 **Trusted Publishing** 策略：
 | Scopes | Push new packages and package versions |
 | Glob Patterns and Packages | `PasskeySharp` 与 `PasskeySharp.Storage.Sqlite`，逐行精确列出 |
 
-2026-12-02 按维护者发布授权，在 NuGet.org 已登录的 mchudie 账户中将现有 Active 策略更新为上表范围，以允许 SQLite 适配器首次发布。没有使用通配符，没有启用 unlist/relist 或 staging；仓库、工作流与 nuget 环境限制保持不变。主包所有者已在线核实为 mchudie，适配器发布后再核实其所有权。工作流文件改名、仓库迁移或环境改名时，需要同步更新信任策略。
+2026-12-02 按维护者发布授权，在 NuGet.org 已登录的 mchudie 账户中将现有 Active 策略更新为上表范围，以允许 SQLite 适配器首次发布。没有使用通配符，没有启用 unlist/relist 或 staging；仓库、工作流与 nuget 环境限制保持不变。两包所有者均已在线核实为 mchudie，[运行 #4](https://github.com/mchudie/PasskeySharp/actions/runs/46767627787) 已完成 OIDC 认证和两包及符号上传。工作流文件改名、仓库迁移或环境改名时，需要同步更新信任策略。
 
 ## 验证与产物
 
