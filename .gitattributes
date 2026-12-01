@@ -1,0 +1,5 @@
+# Keep compiled source bytes consistent with Git blobs and SourceLink checksums.
+*.cs text eol=lf
+*.dat -text
+# Preserve the upstream license verbatim, including its original line-end spaces.
+third-party/publicsuffix/LICENSE whitespace=-blank-at-eol

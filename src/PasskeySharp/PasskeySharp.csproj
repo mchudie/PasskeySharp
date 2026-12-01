@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>PasskeySharp</AssemblyName>
+    <RootNamespace>PasskeySharp</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>PasskeySharp</PackageId>
+    <Title>PasskeySharp</Title>
+    <Description>Early-preview, in-process C# WebAuthn software authenticator SDK. ES256, standard registration and authentication JSON, trusted host authorization, and memory-only credentials. Not production-ready; no persistence or browser integration.</Description>
+    <PackageTags>passkey;webauthn;fido2;authenticator;es256;dotnet</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT AND MPL-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/mchudie/PasskeySharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mchudie/PasskeySharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReleaseNotes>0.1.0-preview.1 is an early preview with unstable APIs. Only Windows x64 on .NET 10/11 has been exercised. Credentials are memory-only; this package is not production-ready.</PackageReleaseNotes>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DebugType>portable</DebugType>
+    <EmbedAllSources>true</EmbedAllSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Formats.Cbor" />
+    <PackageReference Include="Nager.PublicSuffix" />
+    <EmbeddedResource Include="WebAuthn/Data/public_suffix_list.dat" LogicalName="PasskeySharp.WebAuthn.Data.public_suffix_list.dat" />
+    <None Include="../../docs/nuget/README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+    <None Include="../../third-party/publicsuffix/LICENSE" Pack="true" PackagePath="third-party/publicsuffix/LICENSE" />
+    <None Update="WebAuthn/Data/public_suffix_list.dat" Pack="true" PackagePath="third-party/publicsuffix/public_suffix_list.dat" />
+  </ItemGroup>
+</Project>

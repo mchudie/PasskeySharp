@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "sdk": "11.0.100",
+  "configuration": "Release",
+  "sourceManifestSha256": "415E37FBB32BA6F1D2F6C7894EE97C7442B1E52CE0C49ABCB6E47A9D0C172247",
+  "totalExecutions": 248,
+  "runs": [
+    {
+      "artifact": "core_net10.0_20261202034111.trx",
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "C493B081B629DAB58680212C024FB14DA7EA5569846BCC5809956435E4D6E50F"
+    },
+    {
+      "artifact": "core_net11.0_20261202034111.trx",
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "4127F52DEF9B6336C1CEA6A751C943D0BDBEADB80F3701E45FEAF569E016C56B"
+    },
+    {
+      "artifact": "integration_net10.0_20261202034113.trx",
+      "total": 94,
+      "passed": 94,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "8A6300666201BF76806633FE5C8FC90FEAEF96BDDCD33F08CBE077F0D336B183"
+    },
+    {
+      "artifact": "integration_net11.0_20261202034113.trx",
+      "total": 94,
+      "passed": 94,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "380CAD9489B1205C5E2B716DD4CD9B4C075C689B4962656F44B27E8A4C6F3CEC"
+    }
+  ]
+}

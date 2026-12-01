@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/PasskeySharp.SdkExample/PasskeySharp.SdkExample.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/PasskeySharp/PasskeySharp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PasskeySharp.Core.Tests/PasskeySharp.Core.Tests.csproj" />
+    <Project Path="tests/PasskeySharp.IntegrationTests/PasskeySharp.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
