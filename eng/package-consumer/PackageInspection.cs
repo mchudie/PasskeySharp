@@ -23,7 +23,8 @@ internal static class PackageInspection
     {
         using var zip = ZipFile.OpenRead(package);
         using var symbolZip = ZipFile.OpenRead(symbols);
-        var nuspec = XDocument.Parse(Encoding.UTF8.GetString(Read(zip, "PasskeySharp.nuspec")));
+        using var nuspecStream = new MemoryStream(Read(zip, "PasskeySharp.nuspec"));
+        var nuspec = XDocument.Load(nuspecStream);
         var metadata = nuspec.Root!.Elements().Single(e => e.Name.LocalName == "metadata");
         string Value(string name) => metadata.Elements().Single(e => e.Name.LocalName == name).Value;
         Check(Value("id") == "PasskeySharp" && Value("version") == Version, "Package identity/version");
@@ -42,7 +43,8 @@ internal static class PackageInspection
         Check(Encoding.UTF8.GetString(Read(zip, "third-party/publicsuffix/LICENSE")).Contains("Mozilla Public License Version 2.0"), "MPL text");
         Check(Encoding.UTF8.GetString(Read(zip, "THIRD-PARTY-NOTICES.md")).Contains("Public Suffix List"), "Third-party notices");
         Check(Convert.ToHexString(SHA256.HashData(Read(zip, "third-party/publicsuffix/public_suffix_list.dat"))) == PslHash, "Unmodified PSL source is supplied");
-        var docs = XDocument.Parse(Encoding.UTF8.GetString(Read(zip, "lib/net10.0/PasskeySharp.xml")));
+        using var documentationStream = new MemoryStream(Read(zip, "lib/net10.0/PasskeySharp.xml"));
+        var docs = XDocument.Load(documentationStream);
         Check(docs.Descendants("member").Any(e => ((string?)e.Attribute("name"))?.StartsWith("M:PasskeySharp.WebAuthn.PasskeyClient.RegisterAsync") == true), "Public API XML documentation");
 
         var dll = Read(zip, "lib/net10.0/PasskeySharp.dll");

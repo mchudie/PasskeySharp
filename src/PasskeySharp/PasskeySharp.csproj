@@ -27,9 +27,9 @@
     <PackageReference Include="Nager.PublicSuffix" />
     <EmbeddedResource Include="WebAuthn/Data/public_suffix_list.dat" LogicalName="PasskeySharp.WebAuthn.Data.public_suffix_list.dat" />
     <None Include="../../docs/nuget/README.md" Pack="true" PackagePath="README.md" />
-    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
     <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
-    <None Include="../../third-party/publicsuffix/LICENSE" Pack="true" PackagePath="third-party/publicsuffix/LICENSE" />
+    <None Include="../../third-party/publicsuffix/LICENSE" Pack="true" PackagePath="third-party/publicsuffix/" />
     <None Update="WebAuthn/Data/public_suffix_list.dat" Pack="true" PackagePath="third-party/publicsuffix/public_suffix_list.dat" />
   </ItemGroup>
 </Project>
