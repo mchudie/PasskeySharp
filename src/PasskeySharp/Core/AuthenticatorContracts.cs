@@ -76,7 +76,7 @@ public sealed class CredentialInfo
     public int Algorithm => -7;
     /// <summary>The software credential's fixed backup-eligible policy; not a claim that a backup exists.</summary>
     public bool BackupEligible => true;
-    /// <summary>False in this memory-only preview, which implements no backup or synchronization.</summary>
+    /// <summary>False in this preview, which implements no backup or synchronization.</summary>
     public bool BackupState => false;
 }
 

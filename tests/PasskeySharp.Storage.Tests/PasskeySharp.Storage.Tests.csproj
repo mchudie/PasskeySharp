@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
+    <ProjectReference Include="../../samples/PasskeySharp.Demo.RelyingParty/PasskeySharp.Demo.RelyingParty.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../PasskeySharp.ProcessHarness/PasskeySharp.ProcessHarness.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="../PasskeySharp.ProcessHarness/DemoHttp.cs" Link="TestSupport/DemoHttp.cs" />
+    <Compile Include="../../samples/PasskeySharp.SdkExample/ConsoleConsent.cs" Link="TestSupport/ConsoleConsent.cs" />
+    <PackageReference Include="Fido2" />
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

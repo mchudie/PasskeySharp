@@ -1,0 +1,39 @@
+# PasskeySharp.Storage.Sqlite
+
+**Early preview — not production-ready. APIs and the vault format may change. Use disposable test credentials.**
+
+Optional in-process SQLite credential storage and local password verification for PasskeySharp. Targets .NET 10; actually exercised on Windows x64 with .NET 10 and .NET 11. This package depends on the main PasskeySharp package; installing only PasskeySharp does not install SQLite or BouncyCastle.
+
+```sh
+dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
+```
+
+Version 0.1.0-preview.2 is a candidate until the maintainer publishes it. For local validation, use the generated package directory as a NuGet source.
+
+```csharp
+using PasskeySharp.Storage.Sqlite;
+using PasskeySharp.WebAuthn;
+
+// Use CreateAsync once, in an explicit initialization flow. Never recreate on open/unlock failure.
+await using var vault = await SqliteCredentialStore.OpenAsync(vaultPath, cancellationToken: ct);
+try { await vault.UnlockAsync(passwordCharacters, ct); }
+finally { Array.Clear(passwordCharacters); }
+
+var interaction = new VaultUserInteraction(vault, hostConsentAndAccountPicker,
+    (request, cancellation) => PromptLocalPasswordAsync(request, cancellation));
+var client = new PasskeyClient(vault, trustedClientContext, interaction);
+var registrationJson = (await client.RegisterAsync(registrationOptionsJson, ct)).ToJson();
+var authenticationJson = (await client.AuthenticateAsync(authenticationOptionsJson, ct)).ToJson();
+```
+
+The host supplies the paths, options, cancellation token, trusted origin context, real consent/account selection, and local password prompt. PromptLocalPasswordAsync returns a `ValueTask<char[]?>`: null denies/cancels; ownership of the array transfers to the adapter and it is cleared after verification. Keep passwords out of command lines, HTTP, and logs. An earlier unlock does not count as per-operation UV.
+
+AES-256-GCM protects metadata and PKCS#8 separately. A random data key is wrapped with a key derived by Argon2id v1.3 (default 64 MiB, three iterations, four lanes). Creation never overwrites an existing file. Locking, password changes, and re-unlocking invalidate old sessions. A short signing lease rechecks the exact record and session; writable vaults serialize signing against mutations using a SQLite transaction. Read-only handles additionally check a fresh snapshot before releasing a signature.
+
+The caller owns/disposes the vault. Lock after inactivity defaults to five minutes. Use ChangePasswordAsync to atomically rewrap the data key; successful password changes lock the current instance. Other instances detect changes at their next operation. Synchronous SQLite and KDF work use cooperative cancellation, not guaranteed immediate interruption.
+
+No backup, import/export, migration, password recovery, whole-file rollback/deletion protection, or hardware non-exportability is provided. Copied old databases retain their old password. Memory clearing is best effort. This is not a certified FIDO authenticator or a substitute for an independent security audit. Linux, macOS, AOT/trimming, WASM and browser-provider integration have not been validated.
+
+Original code is MIT licensed. Dependencies retain their licenses: Microsoft.Data.Sqlite (MIT), BouncyCastle.Cryptography (MIT), SQLitePCLRaw (Apache-2.0), SQLite engine (public domain), and PasskeySharp (MIT code with MPL-2.0 PSL data). License text and third-party notices are included; dependency packages supply their own notices.
+
+See the [repository](https://github.com/mchudie/PasskeySharp) for the demo and validation records. Portable PDBs contain SourceLink and embedded product source. A symbol package is supplied; remote source availability depends on the candidate commit being pushed.

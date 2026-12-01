@@ -74,6 +74,8 @@ jobs:
           path: |
             artifacts/packages/${{ steps.package.outputs.version }}/PasskeySharp.${{ steps.package.outputs.version }}.nupkg
             artifacts/packages/${{ steps.package.outputs.version }}/PasskeySharp.${{ steps.package.outputs.version }}.snupkg
+            artifacts/packages/${{ steps.package.outputs.version }}/PasskeySharp.Storage.Sqlite.${{ steps.package.outputs.version }}.nupkg
+            artifacts/packages/${{ steps.package.outputs.version }}/PasskeySharp.Storage.Sqlite.${{ steps.package.outputs.version }}.snupkg
             artifacts/packages/${{ steps.package.outputs.version }}/verification.json
           if-no-files-found: error
           retention-days: 30
@@ -111,11 +113,16 @@ jobs:
           if ($manifest.packageId -cne 'PasskeySharp' -or $manifest.version -cne $env:PACKAGE_VERSION -or $manifest.sourceCommit -cne $env:GITHUB_SHA) {
             throw 'Package identity or source commit does not match this workflow run.'
           }
-          foreach ($extension in @('nupkg', 'snupkg')) {
-            $file = "artifacts/publish/PasskeySharp.$env:PACKAGE_VERSION.$extension"
-            $expectedHash = $manifest."${extension}Sha256"
-            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expectedHash) {
-              throw "Package hash mismatch: $file"
+          $expectedIds = @('PasskeySharp', 'PasskeySharp.Storage.Sqlite')
+          if (($manifest.packages.packageId | Sort-Object) -join ',' -cne ($expectedIds -join ',')) {
+            throw 'The manifest must contain exactly the two expected packages.'
+          }
+          foreach ($package in $manifest.packages) {
+            foreach ($extension in @('nupkg', 'snupkg')) {
+              $file = "artifacts/publish/$($package.packageId).$env:PACKAGE_VERSION.$extension"
+              if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $package."${extension}Sha256") {
+                throw "Package hash mismatch: $file"
+              }
             }
           }
 
@@ -130,15 +137,17 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          dotnet nuget push "artifacts/publish/PasskeySharp.$env:PACKAGE_VERSION.nupkg" --api-key "$env:NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
-          if ($LASTEXITCODE -ne 0) { throw 'NuGet package or symbol upload failed.' }
+          foreach ($id in @('PasskeySharp', 'PasskeySharp.Storage.Sqlite')) {
+            dotnet nuget push "artifacts/publish/$id.$env:PACKAGE_VERSION.nupkg" --api-key "$env:NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+            if ($LASTEXITCODE -ne 0) { throw "NuGet package or symbol upload failed: $id" }
+          }
 
       - name: Report result
         env:
           PUBLISH_REQUESTED: ${{ inputs.publish }}
         run: |
           if ($env:PUBLISH_REQUESTED -eq 'true') {
-            "Uploaded PasskeySharp $env:PACKAGE_VERSION and its symbols to NuGet.org. Registry validation and indexing may take additional time." >> $env:GITHUB_STEP_SUMMARY
+            "Uploaded PasskeySharp and PasskeySharp.Storage.Sqlite $env:PACKAGE_VERSION with symbols to NuGet.org. Registry validation and indexing may take additional time." >> $env:GITHUB_STEP_SUMMARY
           } else {
             "Validation succeeded for PasskeySharp $env:PACKAGE_VERSION, including NuGet Trusted Publishing authentication. No package was uploaded." >> $env:GITHUB_STEP_SUMMARY
           }

@@ -1,6 +1,6 @@
 # PasskeySharp
 
-**Early preview — not production-ready. APIs may change. Credentials exist only in process memory and are lost when that process exits.**
+**Early preview — not production-ready. APIs may change. The default in-memory store loses credentials when the process exits.**
 
 PasskeySharp is an in-process C# WebAuthn software authenticator SDK targeting .NET 10. The single `PasskeySharp` package contains the implementation in `PasskeySharp.dll`; Core and WebAuthn remain separate namespaces, not extra packages. Actual runtime validation is limited to Windows x64 on .NET 10 and .NET 11.
 
@@ -41,16 +41,18 @@ Missing interaction defaults to denial. `CallbackUserInteraction` adapts a host-
 
 A new client can reuse the same store within the process. The caller owns and disposes the store. No browser, REST service, desktop UI, Windows Hello, TPM, or physical key is required by the SDK.
 
+The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite vault, password unlock, and per-operation local password verification. It depends on this main package; installing only PasskeySharp does not install SQLite or BouncyCastle. Version 0.1.0-preview.2 is prepared as a local candidate until the maintainer decides to publish. See the repository's `docs/stage-3-demo.md` for usage and persistence validation. Core exposes authenticated encrypted storage envelopes, session invalidation, and a short signing guard for trusted adapters without adding database dependencies to this package.
+
 ## Security and scope
 
 - Only ES256/P-256 with SHA-256, DER assertion signatures, none attestation, and discoverable credentials are implemented.
 - The client validates HTTPS DNS origins and RP domain relationships using a pinned complete offline Public Suffix List. HTTP localhost requires explicit host policy.
 - The origin provider must derive context from a trusted application/session. A supplied string does not prove the caller is a particular website. The low-level `SoftwareAuthenticator` API is for trusted clients only.
-- Consent, UP, and UV are distinct. There is no built-in password/PIN/biometric verifier. Automatic approval exists only in tests, not as a production default.
+- Consent, UP, and UV are distinct. This main package has no built-in password/PIN/biometric verifier; an optional repository vault adapter supplies password verification. Automatic approval exists only in tests, not as a production default.
 - Cancellation is cooperative. Asynchronous interaction/context waits are bounded; custom providers and stores must return promptly, honor cancellation, and release pending UI/input ownership. The SDK cannot abort arbitrary synchronously blocking host code. Cancellation after a store commit does not undo it.
 - Counter is always 0; the software credential profile has BE=1 and BS=0. No backup or synchronization implementation is included.
 - Explicit null values for known options, malformed Unicode, duplicate JSON properties, invalid types, and documented size limits are rejected.
-- No persistence, encryption-at-rest, import/export, RS256, Ed25519, CTAP, browser extension/provider, or transparent navigator.credentials integration is included.
+- The main package includes no persistent storage provider. Import/export, RS256, Ed25519, CTAP, browser extension/provider, and transparent navigator.credentials integration remain unimplemented.
 - Cross-origin/related-origin flows, conditional/silent mediation, roaming attachment, non-none attestation requests, and required unsupported extensions are outside this preview's profile. Optional unknown extensions do not produce fabricated results.
 - Only Windows x64 with .NET 10 and .NET 11 has been exercised. Linux, macOS, AOT, trimming, WASM, browser integration, and production security have not been validated.
 - This is not a certified FIDO authenticator and does not provide hardware-backed non-exportability.

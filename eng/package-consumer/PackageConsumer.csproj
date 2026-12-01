@@ -2,10 +2,15 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="PasskeySharp" Version="[$(PasskeySharpVersion)]" />
+    <PackageReference Include="PasskeySharp" Version="[$(PasskeySharpVersion)]" Condition="'$(IncludeSqlite)' != 'true'" />
+    <PackageReference Include="PasskeySharp.Storage.Sqlite" Version="[$(PasskeySharpVersion)]" Condition="'$(IncludeSqlite)' == 'true'" />
     <PackageReference Include="Fido2" Version="[4.3.3]" />
+    <Compile Include="PackageInspection.cs" />
+    <Compile Include="Program.cs" Condition="'$(IncludeSqlite)' != 'true'" />
+    <Compile Include="SqliteProgram.cs" Condition="'$(IncludeSqlite)' == 'true'" />
   </ItemGroup>
   <Target Name="RequirePasskeySharpVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild">
     <Error Condition="'$(PasskeySharpVersion)' == ''" Text="Run eng/pack-preview.ps1 or supply -p:PasskeySharpVersion with the exact package version to verify." />

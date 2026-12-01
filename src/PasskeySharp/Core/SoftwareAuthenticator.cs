@@ -21,15 +21,18 @@ public sealed class SoftwareAuthenticator
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
+        using var operation = new StoreOperation(_store, cancellationToken);
+        cancellationToken = operation.Token;
         if (!request.Algorithms.Contains(-7))
             throw new PasskeyException(PasskeyError.UnsupportedAlgorithm, "No offered algorithm is supported (ES256 only).");
 
-        var existing = await FindScopedAsync(request.RpId, cancellationToken).ConfigureAwait(false);
+        var existing = await FindScopedAsync(operation.Store, request.RpId, cancellationToken).ConfigureAwait(false);
         var excluded = existing.Any(c => request.ExcludeCredentialIds.Contains(c.Id));
         var prompt = new UserInteractionRequest(excluded ? CeremonyKind.ExcludedCredential : CeremonyKind.Registration,
             request.RpId, request.RpName, request.ClientOrigin,
             excluded ? UserVerificationRequirement.Discouraged : request.UserVerification, request.User, []);
         var authorization = await AuthorizeAsync(prompt, cancellationToken).ConfigureAwait(false);
+        operation.ThrowIfCancellationRequested();
         if (excluded)
             throw new PasskeyException(PasskeyError.CredentialExcluded, "A credential is excluded.");
 
@@ -39,8 +42,8 @@ public sealed class SoftwareAuthenticator
         var result = new RegistrationResult(source.Info.Id, AuthenticatorEncoding.NoneAttestation(data), data, source.PublicKeySpki);
         cancellationToken.ThrowIfCancellationRequested();
         // Save copies the source and atomically rechecks excludes against concurrent registrations.
-        await _store.SaveAsync(source, request.ExcludeCredentialIds, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        await operation.Store.SaveAsync(source, request.ExcludeCredentialIds, cancellationToken).ConfigureAwait(false);
+        operation.ThrowIfCancellationRequested();
         return result;
     }
 
@@ -49,21 +52,24 @@ public sealed class SoftwareAuthenticator
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        var candidates = (await FindScopedAsync(request.RpId, cancellationToken).ConfigureAwait(false))
+        using var operation = new StoreOperation(_store, cancellationToken);
+        cancellationToken = operation.Token;
+        var candidates = (await FindScopedAsync(operation.Store, request.RpId, cancellationToken).ConfigureAwait(false))
             .Where(c => request.AllowCredentialIds.Count == 0
                 ? c.Discoverable : request.AllowCredentialIds.Contains(c.Id)).ToArray();
         var prompt = new UserInteractionRequest(candidates.Length == 0 ? CeremonyKind.NoCredentials : CeremonyKind.Authentication,
             request.RpId, request.RpId, request.ClientOrigin,
             request.UserVerification, null, candidates);
         var authorization = await AuthorizeAsync(prompt, cancellationToken).ConfigureAwait(false);
+        operation.ThrowIfCancellationRequested();
         if (candidates.Length == 0)
             throw new PasskeyException(PasskeyError.NoCredentials, "No applicable credential.");
 
         var selectedId = authorization.SelectedCredentialId ?? (candidates.Length == 1 ? candidates[0].Id : null);
         var selected = candidates.SingleOrDefault(c => c.Id == selectedId)
             ?? throw new PasskeyException(PasskeyError.NotAllowed, "A presented account must be selected.");
-        using var source = await _store.ReadAsync(request.RpId, selected.Id, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        using var source = await operation.Store.ReadAsync(request.RpId, selected.Id, cancellationToken).ConfigureAwait(false);
+        operation.ThrowIfCancellationRequested();
         if (source is null || !SameCredential(source.Info, selected)
             || source.Info.RpId != request.RpId
             || (request.AllowCredentialIds.Count == 0 && !source.Info.Discoverable))
@@ -74,13 +80,13 @@ public sealed class SoftwareAuthenticator
         data.CopyTo(message, 0);
         request.ClientDataHash.CopyTo(message, data.Length);
         var signature = source.Sign(message);
-        cancellationToken.ThrowIfCancellationRequested();
+        operation.ThrowIfCancellationRequested();
         return new AssertionResult(source.Info.Id, data, signature, source.Info.User.UserHandle);
     }
 
-    private async Task<CredentialInfo[]> FindScopedAsync(string rpId, CancellationToken cancellationToken)
+    private static async Task<CredentialInfo[]> FindScopedAsync(ICredentialStore store, string rpId, CancellationToken cancellationToken)
     {
-        var found = await _store.FindAsync(rpId, cancellationToken).ConfigureAwait(false);
+        var found = await store.FindAsync(rpId, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (found.Count > Validation.MaximumCredentialsPerRp)
             throw new PasskeyException(PasskeyError.InvalidRequest, "Too many credential candidates.");

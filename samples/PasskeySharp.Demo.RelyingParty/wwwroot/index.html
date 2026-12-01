@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PasskeySharp · 本地测试 RP</title><link rel="stylesheet" href="/style.css"></head>
+<body><main>
+<p class="eyebrow">PASSKEYSHARP · STAGE 3</p><h1>本地注册与登录验证</h1>
+<p class="note">这是独立 RP 测试站点。私钥只在本地 SDK 保险库中；本页采用显式 JSON 交接，不接管浏览器原生 Passkey API。</p>
+<section><h2>1. 确认站点与会话</h2><p id="site">正在连接…</p><p id="identity">尚未登录</p></section>
+<section><h2>2. 获取网站 options</h2><label>测试账号 <input id="account" maxlength="100" placeholder="例如 alice"></label><div class="actions"><button id="register">新账号注册 options</button><button id="authenticate">登录 options</button><button id="discover">无用户名登录 options</button></div><p>给已有账号增加凭据前需先登录。</p><textarea id="options" readonly aria-label="网站 options"></textarea><button id="copy">复制 options</button></section>
+<section><h2>3. 在本地客户端完成授权</h2><p>运行 Demo.Client 的 respond 命令，并以本站 Origin 作为可信上下文。选择 register 或 authenticate，粘贴上面的单行 JSON。客户端会确认账号并请求本地保险库密码，密码不发送给本站。</p></section>
+<section><h2>4. 提交 SDK 响应</h2><textarea id="response" aria-label="SDK 响应" placeholder="粘贴 SDK 输出的注册或认证响应 JSON"></textarea><button id="finish">验证响应</button><pre id="result" role="status"></pre></section>
+<footer>早期开发验证：仅使用可丢弃测试账号。可重启 RP 与本地客户端，再使用原保险库登录。</footer>
+</main><script src="/app.js"></script></body></html>

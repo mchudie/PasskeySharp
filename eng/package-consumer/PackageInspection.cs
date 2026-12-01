@@ -18,48 +18,60 @@ internal static class PackageInspection
     private static readonly Guid SourceLinkKind = new("CC110556-A091-4D38-9FEC-25AB9A351A6A");
     private static readonly Guid EmbeddedSourceKind = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
 
-    internal static int Verify(string package, string symbols, string commit, string repositoryRoot, string consumerRoot, string version)
+    internal static int Verify(string package, string symbols, string commit, string repositoryRoot, string consumerRoot, string version, Assembly? loadedAssembly = null)
     {
+        loadedAssembly ??= typeof(PasskeyClient).Assembly;
+        var id = loadedAssembly.GetName().Name!;
+        var isSqlite = id == "PasskeySharp.Storage.Sqlite";
+        var libraryPath = "lib/net10.0/" + id;
         using var zip = ZipFile.OpenRead(package);
         using var symbolZip = ZipFile.OpenRead(symbols);
-        using var nuspecStream = new MemoryStream(Read(zip, "PasskeySharp.nuspec"));
+        using var nuspecStream = new MemoryStream(Read(zip, id + ".nuspec"));
         var nuspec = XDocument.Load(nuspecStream);
         var metadata = nuspec.Root!.Elements().Single(e => e.Name.LocalName == "metadata");
         string Value(string name) => metadata.Elements().Single(e => e.Name.LocalName == name).Value;
-        Check(Value("id") == "PasskeySharp" && Value("version") == version, "Package identity/version");
-        Check(Value("license") == "MIT AND MPL-2.0", "Code and data license expression");
+        Check(Value("id") == id && Value("version") == version, "Package identity/version");
+        Check(Value("license") == (isSqlite ? "MIT" : "MIT AND MPL-2.0"), "Code and data license expression");
         Check(Value("authors").Length > 0 && Value("description").Contains("Not production-ready", StringComparison.OrdinalIgnoreCase), "Preview metadata");
         var repo = metadata.Elements().Single(e => e.Name.LocalName == "repository");
         Check((string?)repo.Attribute("url") == Repository && (string?)repo.Attribute("commit") == commit, "Repository URL/commit");
         var dependencies = metadata.Descendants().Where(e => e.Name.LocalName == "dependency")
             .Select(e => (string)e.Attribute("id")!).Order().ToArray();
-        Check(dependencies.SequenceEqual(new[] { "Nager.PublicSuffix", "System.Formats.Cbor" }), "Only two runtime dependencies");
+        Check(dependencies.SequenceEqual(isSqlite ? new[] { "BouncyCastle.Cryptography", "Microsoft.Data.Sqlite", "PasskeySharp" }
+            : new[] { "Nager.PublicSuffix", "System.Formats.Cbor" }), "Expected runtime dependency boundary");
         Check(zip.Entries.Where(e => e.FullName.StartsWith("lib/") && e.FullName.EndsWith(".dll"))
-            .Select(e => e.FullName).SequenceEqual(new[] { "lib/net10.0/PasskeySharp.dll" }), "One implementation assembly");
+            .Select(e => e.FullName).SequenceEqual(new[] { libraryPath + ".dll" }), "One implementation assembly per package");
         var readme = Encoding.UTF8.GetString(Read(zip, Value("readme")));
         Check(readme.Contains("Early preview") && readme.Contains("not production-ready"), "Early-preview README");
         Check(Encoding.UTF8.GetString(Read(zip, "LICENSE")).StartsWith("MIT License"), "MIT text");
-        Check(Encoding.UTF8.GetString(Read(zip, "third-party/publicsuffix/LICENSE")).Contains("Mozilla Public License Version 2.0"), "MPL text");
         Check(Encoding.UTF8.GetString(Read(zip, "THIRD-PARTY-NOTICES.md")).Contains("Public Suffix List"), "Third-party notices");
-        Check(Convert.ToHexString(SHA256.HashData(Read(zip, "third-party/publicsuffix/public_suffix_list.dat"))) == PslHash, "Unmodified PSL source is supplied");
-        using var documentationStream = new MemoryStream(Read(zip, "lib/net10.0/PasskeySharp.xml"));
+        if (!isSqlite)
+        {
+            Check(Encoding.UTF8.GetString(Read(zip, "third-party/publicsuffix/LICENSE")).Contains("Mozilla Public License Version 2.0"), "MPL text");
+            Check(Convert.ToHexString(SHA256.HashData(Read(zip, "third-party/publicsuffix/public_suffix_list.dat"))) == PslHash, "Unmodified PSL source is supplied");
+        }
+        using var documentationStream = new MemoryStream(Read(zip, libraryPath + ".xml"));
         var docs = XDocument.Load(documentationStream);
-        Check(docs.Descendants("member").Any(e => ((string?)e.Attribute("name"))?.StartsWith("M:PasskeySharp.WebAuthn.PasskeyClient.RegisterAsync") == true), "Public API XML documentation");
+        Check(docs.Descendants("member").Any(e => ((string?)e.Attribute("name"))?.StartsWith(isSqlite
+            ? "M:PasskeySharp.Storage.Sqlite.SqliteCredentialStore.CreateAsync" : "M:PasskeySharp.WebAuthn.PasskeyClient.RegisterAsync") == true), "Public API XML documentation");
 
-        var dll = Read(zip, "lib/net10.0/PasskeySharp.dll");
-        Check(SHA256.HashData(dll).SequenceEqual(SHA256.HashData(File.ReadAllBytes(typeof(PasskeyClient).Assembly.Location))), "Consumer loaded the packaged SDK bytes");
+        var dll = Read(zip, libraryPath + ".dll");
+        Check(SHA256.HashData(dll).SequenceEqual(SHA256.HashData(File.ReadAllBytes(loadedAssembly.Location))), "Consumer loaded the packaged assembly bytes");
         Check(typeof(PasskeyClient).Assembly == typeof(SoftwareAuthenticator).Assembly, "Core and WebAuthn share the implementation assembly");
         Check(typeof(PasskeyClient).Assembly.GetName().Name == "PasskeySharp", "Assembly name");
-        Check(typeof(PasskeyClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion == version + "+" + commit, "Informational version includes source commit");
-        Check(!typeof(PasskeyClient).Assembly.GetTypes().Any(t => t.Name.Contains("Simulated") || t.Name.Contains("AlwaysApprove")), "No test approval implementation in the package");
+        Check(loadedAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion == version + "+" + commit, "Informational version includes source commit");
+        Check(!loadedAssembly.GetTypes().Any(t => t.Name.Contains("Simulated") || t.Name.Contains("AlwaysApprove")), "No test approval implementation in the package");
 
         using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(consumerRoot, "obj", "project.assets.json")));
-        Check(assets.RootElement.GetProperty("libraries").GetProperty("PasskeySharp/" + version).GetProperty("type").GetString() == "package", "Actual PackageReference, not ProjectReference");
-        var cachedPackage = Path.Combine(consumerRoot, ".packages", "passkeysharp", version, "passkeysharp." + version + ".nupkg");
+        Check(assets.RootElement.GetProperty("libraries").GetProperty(id + "/" + version).GetProperty("type").GetString() == "package", "Actual PackageReference, not ProjectReference");
+        Check(assets.RootElement.GetProperty("libraries").GetProperty("PasskeySharp/" + version).GetProperty("type").GetString() == "package", "Matching main package resolved");
+        if (!isSqlite) Check(!assets.RootElement.GetProperty("libraries").EnumerateObject().Any(p => p.Name.Contains("Sqlite", StringComparison.OrdinalIgnoreCase)), "Main consumer has no SQLite dependency");
+        var lowerId = id.ToLowerInvariant();
+        var cachedPackage = Path.Combine(consumerRoot, ".packages", lowerId, version, lowerId + "." + version + ".nupkg");
         Check(SHA256.HashData(File.ReadAllBytes(cachedPackage)).SequenceEqual(SHA256.HashData(File.ReadAllBytes(package))), "Fresh isolated cache contains the generated nupkg");
 
-        var pdb = Read(zip, "lib/net10.0/PasskeySharp.pdb");
-        Check(pdb.SequenceEqual(Read(symbolZip, "lib/net10.0/PasskeySharp.pdb")), "Main/symbol package PDBs match");
+        var pdb = Read(zip, libraryPath + ".pdb");
+        Check(pdb.SequenceEqual(Read(symbolZip, libraryPath + ".pdb")), "Main/symbol package PDBs match");
         using var provider = MetadataReaderProvider.FromPortablePdbStream(new MemoryStream(pdb));
         var reader = provider.GetMetadataReader();
         using var pe = new PEReader(new MemoryStream(dll));
@@ -99,11 +111,11 @@ internal static class PackageInspection
             if (name.Contains("/obj/")) continue;
             var match = mappings.First(m => m.Name.EndsWith('*') && name.StartsWith(m.Name[..^1], StringComparison.Ordinal));
             var relative = name[match.Name[..^1].Length..];
-            Check(relative.StartsWith("src/PasskeySharp/") && relative.EndsWith(".cs"), "Only product C# sources in symbols");
+            Check(relative.StartsWith("src/" + id + "/") && relative.EndsWith(".cs"), "Only product C# sources in symbols");
             Check(source.SequenceEqual(ReadGitBlob(repositoryRoot, commit, relative)), "SourceLink document matches the committed Git blob");
             productSources++;
         }
-        Check(productSources >= 14, "Every product source is embedded and mapped");
+        Check(productSources >= (isSqlite ? 8 : 14), "Every product source is embedded and mapped");
         return productSources;
     }
 

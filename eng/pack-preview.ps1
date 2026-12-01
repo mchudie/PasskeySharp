@@ -39,6 +39,9 @@ if (-not $PackageDirectory.StartsWith($repoRoot + [System.IO.Path]::DirectorySep
     throw 'Package output must remain inside this workspace.'
 }
 New-Item -ItemType Directory -Force -Path $PackageDirectory | Out-Null
+if (Get-ChildItem -LiteralPath $PackageDirectory -File | Where-Object { $_.Extension -in @('.nupkg', '.snupkg') -or $_.Name -eq 'verification.json' }) {
+    throw 'Package output already exists. Use a new candidate directory; verified artifacts must not be overwritten.'
+}
 $verificationRoot = Join-Path $repoRoot "artifacts/validation/$version"
 New-Item -ItemType Directory -Force -Path $verificationRoot | Out-Null
 $env:VSTEST_ARTIFACTS_DIRECTORY = Join-Path $repoRoot 'artifacts/vstest'
@@ -48,13 +51,16 @@ Invoke-CheckedDotnet -Arguments @('restore', 'PasskeySharp.slnx', '--locked-mode
 Invoke-CheckedDotnet -Arguments @('build', 'PasskeySharp.slnx', '-c', 'Release', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('pack', 'src/PasskeySharp/PasskeySharp.csproj', '-c', 'Release', '--no-build', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty, '--output', $PackageDirectory)
+Invoke-CheckedDotnet -Arguments @('pack', 'src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj', '-c', 'Release', '--no-build', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty, '--output', $PackageDirectory)
 
 $package = Join-Path $PackageDirectory "PasskeySharp.$version.nupkg"
 $symbols = Join-Path $PackageDirectory "PasskeySharp.$version.snupkg"
 if (-not (Test-Path -LiteralPath $package) -or -not (Test-Path -LiteralPath $symbols)) { throw 'Package output missing.' }
 
-# Copy only the checked-in independent consumer. Its own props disable repository-wide CPM/build inheritance.
-$consumer = Join-Path $verificationRoot ('consumer-' + [Guid]::NewGuid().ToString('N'))
+# Copy only checked-in consumer files. Every mode gets its own project.assets.json and empty package cache.
+function New-PackageConsumer {
+param([string]$Name)
+$consumer = Join-Path $verificationRoot ($Name + '-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $consumer | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'package-consumer') -File | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $consumer $_.Name)
@@ -69,24 +75,40 @@ $config = @"
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="generated-package"><package pattern="PasskeySharp" /></packageSource>
+    <packageSource key="generated-package"><package pattern="PasskeySharp" /><package pattern="PasskeySharp.Storage.Sqlite" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
 "@
 [System.IO.File]::WriteAllText((Join-Path $consumer 'NuGet.Config'), $config, [System.Text.UTF8Encoding]::new($false))
-$consumerProject = Join-Path $consumer 'PackageConsumer.csproj'
-Invoke-CheckedDotnet -Arguments @('restore', $consumerProject, '--configfile', (Join-Path $consumer 'NuGet.Config'), '--packages', (Join-Path $consumer '.packages'), '--no-cache', $consumerVersionProperty)
+return $consumer
+}
 
 $consumerResults = @()
+$packageResults = @()
+foreach ($mode in @('main-only', 'main', 'sqlite')) {
+    $consumer = New-PackageConsumer -Name $mode
+    $consumerProject = Join-Path $consumer $(if ($mode -eq 'main-only') { 'MainOnlyConsumer.csproj' } else { 'PackageConsumer.csproj' })
+    $extra = @($consumerVersionProperty)
+    if ($mode -eq 'sqlite') { $extra += '-p:IncludeSqlite=true' }
+    Invoke-CheckedDotnet -Arguments (@('restore', $consumerProject, '--configfile', (Join-Path $consumer 'NuGet.Config'), '--packages', (Join-Path $consumer '.packages'), '--no-cache') + $extra)
+    $id = if ($mode -eq 'sqlite') { 'PasskeySharp.Storage.Sqlite' } else { 'PasskeySharp' }
+    $modePackage = Join-Path $PackageDirectory "$id.$version.nupkg"
+    $modeSymbols = Join-Path $PackageDirectory "$id.$version.snupkg"
 foreach ($framework in @('net10.0', 'net11.0')) {
-    Invoke-CheckedDotnet -Arguments @('build', $consumerProject, '-c', 'Release', '-f', $framework, '--no-restore', $consumerVersionProperty)
-    $result = & dotnet run --project $consumerProject -c Release -f $framework --no-build --no-restore $consumerVersionProperty -- $package $symbols $commit $repoRoot $consumer $Version
+    Invoke-CheckedDotnet -Arguments (@('build', $consumerProject, '-c', 'Release', '-f', $framework, '--no-restore') + $extra)
+    $programArguments = if ($mode -eq 'main-only') { @($consumer) } else { @($modePackage, $modeSymbols, $commit, $repoRoot, $consumer, $Version) }
+    $runArguments = @('run', '--project', $consumerProject, '-c', 'Release', '-f', $framework, '--no-build', '--no-restore') + $extra + @('--') + $programArguments
+    $result = & dotnet @runArguments
     if ($LASTEXITCODE -ne 0) { throw "Package consumer failed on $framework" }
     $result | Write-Output
     $json = $result -join [Environment]::NewLine
-    [System.IO.File]::WriteAllText((Join-Path $verificationRoot "consumer-$framework.json"), $json, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText((Join-Path $verificationRoot "$mode-$framework.json"), $json, [System.Text.UTF8Encoding]::new($false))
     $consumerResults += ($json | ConvertFrom-Json)
+}
+    if ($mode -ne 'main-only') {
+        $packageResults += [pscustomobject]@{ packageId = $id; nupkgSha256 = (Get-FileHash -LiteralPath $modePackage).Hash; snupkgSha256 = (Get-FileHash -LiteralPath $modeSymbols).Hash }
+    }
 }
 $manifest = [pscustomobject]@{
     packageId = 'PasskeySharp'
@@ -97,6 +119,7 @@ $manifest = [pscustomobject]@{
     snupkg = $symbols
     snupkgSha256 = (Get-FileHash -LiteralPath $symbols -Algorithm SHA256).Hash
     consumers = $consumerResults
+    packages = $packageResults
     remoteSourceFetchVerified = $false
 }
 $manifestPath = Join-Path $PackageDirectory 'verification.json'

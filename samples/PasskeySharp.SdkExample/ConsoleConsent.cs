@@ -6,13 +6,13 @@ namespace PasskeySharp.SdkExample;
 // Optional HOST adapter, not an SDK dependency or default.
 // The host must ensure these streams represent a real user's interaction.
 // This example performs presence/consent only; it never claims user verification.
-public sealed class ConsoleConsent(TextReader input, TextWriter output) : IUserInteraction
+public sealed class ConsoleConsent(TextReader input, TextWriter output, bool verificationHandledSeparately = false) : IUserInteraction
 {
     public async ValueTask<UserInteractionResult> AuthorizeAsync(UserInteractionRequest request, CancellationToken cancellationToken)
     {
         UserInteractionResult Denied() => new(request.OperationId, false, false, false);
         cancellationToken.ThrowIfCancellationRequested();
-        if (request.RequireUserVerification)
+        if (request.RequireUserVerification && !verificationHandledSeparately)
         {
             await output.WriteLineAsync("This example has no identity verifier; required UV is refused.");
             return Denied();

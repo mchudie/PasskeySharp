@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <PackageId>PasskeySharp.Storage.Sqlite</PackageId>
+    <Title>PasskeySharp SQLite vault</Title>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Early-preview optional encrypted SQLite credential vault for PasskeySharp, with local password verification and session-bound signing. Not production-ready.</Description>
+    <PackageTags>passkey;webauthn;sqlite;vault;authenticator;dotnet</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/mchudie/PasskeySharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mchudie/PasskeySharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReleaseNotes>Early preview with unstable APIs and vault format. Only Windows x64 on .NET 10/11 has been exercised. No backup, migration or recovery guarantees. Not production-ready.</PackageReleaseNotes>
+    <DebugType>portable</DebugType>
+    <EmbedAllSources>true</EmbedAllSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PasskeySharp/PasskeySharp.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <None Include="../../docs/nuget/README.Sqlite.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

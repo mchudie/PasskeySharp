@@ -10,7 +10,7 @@
 2. 打开发布入口，点击 **Run workflow**，分支选 `main`。
 3. 填写 `version`，例如 `0.1.0-preview.2`。使用三段数字，可加小写预发布后缀；不接受 `v` 前缀、前导零或 `+` 构建元数据。
 4. `publish` 默认不勾选：构建、测试、打包、验证实际包，并检查 NuGet OIDC 登录，**不会上传包**。
-5. 正式发布时勾选 `publish`。该次运行会重新执行完整验证，然后上传主包和同名 `.snupkg` 符号包。
+5. 正式发布时勾选 `publish`。该次运行会重新执行完整验证，然后按顺序上传 `PasskeySharp`、`PasskeySharp.Storage.Sqlite`，以及它们同名的 `.snupkg` 符号包。两包上传不是原子事务；适配器失败时不能把已成功上传的主包覆盖重发。
 
 版本从输入贯穿构建、程序集、包文件名、独立消费验证和校验清单，不会改写仓库中的 `Directory.Build.props`。维护者应在相应版本的源码提交中更新文档和 release notes。
 
@@ -38,15 +38,15 @@ NuGet.org 的 **Trusted Publishing** 策略：
 | Scopes | Push only new package versions |
 | Glob Patterns and Packages | `PasskeySharp` |
 
-只允许发布现有 `PasskeySharp` 包的新版本，不包含创建其他包、取消上架或重新上架权限。工作流文件改名、仓库迁移或环境改名时，需要同步更新信任策略。
+上表是原主包的策略记录，只覆盖 `PasskeySharp`。发布 SQLite 适配器前，维护者需要另行核实新包的创建/所有权及 Trusted Publishing 范围包含 `PasskeySharp.Storage.Sqlite`。本次候选准备没有更改或在线验证这些 NuGet 权限，不能据本地包测试成功推断它们已配置。工作流文件改名、仓库迁移或环境改名时，需要同步更新信任策略。
 
 ## 验证与产物
 
-构建任务运行 `eng/pack-preview.ps1 -Version <version>`，执行锁定依赖恢复、Release 构建、全部测试、打包，以及 .NET 10/11 上的独立包消费验证。验证包含包身份、许可、README/XML 文档、符号、SourceLink 与嵌入源码、实际加载的程序集和独立 RP 的注册/认证。
+构建任务运行 `eng/pack-preview.ps1 -Version <version>`，执行锁定依赖恢复、Release 构建、全部测试、两个包的打包，以及 .NET 10/11 上三个隔离项目场景的 PackageReference 验证：仅主包不解析到 SQLite/BC、主包独立 RP 注册/认证、仅引用 SQLite 适配器创建保险库并在新进程恢复认证。每个场景独享空缓存和 package source mapping。验证还包含包身份、许可、README/XML 文档、符号、SourceLink、嵌入源码及实际加载程序集的 hash。
 
 构建任务没有 OIDC 权限。认证/发布任务只下载本次运行的产物，核对源码提交和 SHA-256，再调用官方 `NuGet/login` 换取临时凭据。所有外部 Actions 固定到提交 SHA；发布凭据不写入产物。
 
-每次成功验证会保留一个 `PasskeySharp-<version>` artifact 30 天，包含 `.nupkg`、`.snupkg` 和 `verification.json`。GitHub Actions Summary 记录输入版本、源码提交和是否实际上传。
+每次成功验证会保留一个 `PasskeySharp-<version>` artifact 30 天，包含两个 `.nupkg`、两个 `.snupkg` 和 `verification.json`。清单的 `packages` 数组记录两包校验和，原主包顶层字段继续保留。GitHub Actions Summary 记录输入版本、源码提交和是否实际上传。
 
 本地仍可在已提交的干净工作区执行：
 
@@ -58,5 +58,7 @@ pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.2
 ```
 
 本地脚本不触发 GitHub Actions，也不上传包；远程源码下载不在包消费验证范围内。
+
+脚本拒绝覆盖已存在的候选产物。若修复后需要重做候选，使用 `-PackageDirectory artifacts/packages/<新的候选目录>`；仍保持同一个待发布版本号，但以新清单内的提交和 hash 为准，不混用两次输出。
 
 参考：[NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)、[NuGet/login](https://github.com/NuGet/login)、[手动运行工作流](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)。

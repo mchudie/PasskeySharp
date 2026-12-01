@@ -1,12 +1,17 @@
 <Solution>
   <Folder Name="/samples/">
+    <Project Path="samples/PasskeySharp.Demo.Client/PasskeySharp.Demo.Client.csproj" />
+    <Project Path="samples/PasskeySharp.Demo.RelyingParty/PasskeySharp.Demo.RelyingParty.csproj" />
     <Project Path="samples/PasskeySharp.SdkExample/PasskeySharp.SdkExample.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/PasskeySharp/PasskeySharp.csproj" />
+    <Project Path="src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PasskeySharp.ProcessHarness/PasskeySharp.ProcessHarness.csproj" />
     <Project Path="tests/PasskeySharp.Core.Tests/PasskeySharp.Core.Tests.csproj" />
+    <Project Path="tests/PasskeySharp.Storage.Tests/PasskeySharp.Storage.Tests.csproj" />
     <Project Path="tests/PasskeySharp.IntegrationTests/PasskeySharp.IntegrationTests.csproj" />
   </Folder>
 </Solution>

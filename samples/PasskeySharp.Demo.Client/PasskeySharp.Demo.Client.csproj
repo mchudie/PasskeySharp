@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
+    <Compile Include="../PasskeySharp.SdkExample/ConsoleConsent.cs" Link="ConsoleConsent.cs" />
+    <Compile Include="../PasskeySharp.SdkExample/CancellableConsoleReader.cs" Link="CancellableConsoleReader.cs" />
+  </ItemGroup>
+</Project>

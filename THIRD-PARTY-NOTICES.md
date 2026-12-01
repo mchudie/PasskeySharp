@@ -1,6 +1,6 @@
 # Third-party notices
 
-PasskeySharp original source code is licensed under the [MIT License](LICENSE). Third-party dependencies and data retain their own licenses. The distributable package declares **MIT AND MPL-2.0** because it includes MPL-licensed data in addition to MIT code.
+PasskeySharp original source code is licensed under the [MIT License](LICENSE). Third-party dependencies and data retain their own licenses. The main PasskeySharp package declares **MIT AND MPL-2.0** because it includes MPL-licensed data in addition to MIT code. The optional PasskeySharp.Storage.Sqlite package contains original MIT code and declares MIT; referenced packages retain their own licenses.
 
 ## Embedded Public Suffix List
 
@@ -21,6 +21,16 @@ MPL obligations apply to the covered data; the original PasskeySharp code remain
 - Nager's Microsoft.Extensions abstractions — .NET Foundation / Microsoft and contributors; MIT.
 
 These dependencies are referenced as NuGet packages, not merged or copied into PasskeySharp.dll. Their own packages retain their license metadata and notices. The main package has only Cbor and Nager as direct runtime dependencies.
+
+## Optional SQLite adapter dependencies
+
+The development-stage `PasskeySharp.Storage.Sqlite` project additionally references:
+
+- Microsoft.Data.Sqlite / Microsoft.Data.Sqlite.Core 10.0.15 — Microsoft and contributors; MIT.
+- BouncyCastle.Cryptography 2.7.0 — Legion of the Bouncy Castle Inc.; MIT. Used for Argon2id, not to expand the supported WebAuthn algorithm set. Package repository commit: 4007498b13582d90ee1eda5d9920c324428b98b3.
+- SQLitePCLRaw.core, bundle_e_sqlite3, provider.e_sqlite3 and lib.e_sqlite3 2.1.13 — SourceGear / Eric Sink and contributors; packages declare Apache-2.0. The native SQLite engine itself is dedicated to the [public domain](https://www.sqlite.org/copyright.html); this does not replace SQLitePCLRaw's own package license.
+
+These remain separate NuGet dependencies of the optional package, not copied sources or dependencies of the main PasskeySharp package. Their package license expressions were checked against the resolved nuspec files. The RP demo also uses Microsoft.Data.Sqlite and its transitive native dependencies. Stage 3 prepares local candidates for both packages; registry publication is a separate maintainer decision.
 
 ## Development-only dependencies
 
