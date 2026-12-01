@@ -14,6 +14,8 @@
 
 ## 授权及源码可获取性
 
+第二次发布尝试 [运行 #3](https://github.com/mchudie/PasskeySharp/actions/runs/46766841807) 已通过 SQLite 缺陷回归，但一个完整闭环用例在测试 RP 的 15 秒冷启动等待中超时，未进入 WebAuthn 验签；上传仍被阻止。为适应共享 runner，发布测试改为按 TFM 顺序执行，存储测试最多并行两个 collection；显式并发写入测试仍保留内部并行。仅测试 RP 启动等待改为 60 秒，超时输出有界诊断；产品授权、challenge 与操作超时均未修改。
+
 f902063 与 e4aa1e3 已推送。原候选 PDB 的 24 个产品源码文件在线下载均为 HTTP 200，SHA-256 与 PDB 匹配；记录为 `artifacts/validation/0.1.0-preview.2/sourcelink-online-candidate.json`。
 
 NuGet 的 mchudie 账户现有 Active 策略 PasskeySharp-GitHub 已限定两个精确包名并允许新包/版本，保留 repository、publish-nuget.yml 与 nuget 环境限制。运行和上传继续复用现有 OIDC 流程，无长期 API key。

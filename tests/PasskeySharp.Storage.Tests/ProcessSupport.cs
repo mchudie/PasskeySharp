@@ -84,7 +84,13 @@ internal sealed class RpProcess : IAsyncDisposable
         while (true)
         {
             if (_process.Process.HasExited) throw new InvalidOperationException(await _process.Error + await _process.Output);
-            if (stopwatch.Elapsed > TimeSpan.FromSeconds(15)) throw new TimeoutException("RP start timed out.");
+            if (stopwatch.Elapsed > TimeSpan.FromSeconds(60))
+            {
+                await _process.Stop();
+                var diagnostic = await _process.Error + await _process.Output;
+                if (diagnostic.Length > 4096) diagnostic = diagnostic[^4096..];
+                throw new TimeoutException("RP did not signal readiness within 60 seconds. " + diagnostic);
+            }
             if (File.Exists(ready))
             {
                 try

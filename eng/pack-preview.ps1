@@ -49,7 +49,7 @@ New-Item -ItemType Directory -Force -Path $env:VSTEST_ARTIFACTS_DIRECTORY | Out-
 
 Invoke-CheckedDotnet -Arguments @('restore', 'PasskeySharp.slnx', '--locked-mode', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('build', 'PasskeySharp.slnx', '-c', 'Release', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty)
-Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore', $versionProperty)
+Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore', '-p:TestTfmsInParallel=false', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('pack', 'src/PasskeySharp/PasskeySharp.csproj', '-c', 'Release', '--no-build', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty, '--output', $PackageDirectory)
 Invoke-CheckedDotnet -Arguments @('pack', 'src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj', '-c', 'Release', '--no-build', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty, '--output', $PackageDirectory)
 
