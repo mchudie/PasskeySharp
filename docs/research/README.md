@@ -44,6 +44,7 @@ D04 中的“可备份”是产品策略，不是仅凭私钥可导出就声称�
 | [02 · 协议职责与安全设计](02-protocol-and-security.md) | Client / Authenticator / RP 边界，数据格式，授权、存储、导入导出及本地 API 威胁模型 |
 | [03 · 架构与技术栈](03-architecture-and-dependencies.md) | 项目结构调整、依赖方向、.NET 版本、密码学与存储库选择、跨平台发行边界 |
 | [04 · 分阶段计划与验收](04-roadmap-and-acceptance.md) | 阶段交付物、可执行验收条件、负向测试矩阵、停止条件和待决事项 |
+| [05 · Chromium 虚拟认证器专题](05-chromium-virtual-authenticator.md) | 阶段 4 之后的补充源码研究：测试能力、职责边界、与当前 SDK 的差距及阶段 5 扩展建议；不改变既有决策 |
 
 建议评审顺序：本页的 D01–D10 → 02 的安全边界 → 04 的阶段门槛；需要核实依据时查 01 和 03。
 
