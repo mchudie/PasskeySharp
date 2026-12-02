@@ -56,6 +56,12 @@ jobs:
           dotnet-version: 10.0.x
           global-json-file: global.json
 
+      - name: Install the pinned Python interpreter
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: eng/python-verifier/.python-version
+          architecture: x64
+
       - name: Install independent Python verifier tooling
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:

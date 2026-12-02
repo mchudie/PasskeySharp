@@ -45,3 +45,5 @@
 复用 publish-nuget.yml、nuget 环境及原有 Trusted Publishing，仅使用既有两个精确包名。先执行仅验证运行，再执行正式发布运行；正式运行如果重建，以该次通过独立包消费验证的实际产物及 manifest 为准。上传后从 NuGet.org 的空隔离缓存重新验证，核对仓库签名、负载内容、SourceLink 在线校验及符号。
 
 本记录不提前声称上传成功。实际 run、提交、包 SHA-256、官方源安装及在线符号结果在发布完成后另行保存。仍为早期预览；真实验证范围为 Windows x64，SDK .NET 10/11，独立 HTTPS 宿主 .NET 10 与双运行时集成管线。Linux、macOS、Docker、AOT、原生浏览器集成、FIDO 认证及外部安全审计不在本次声明范围。没有开始下一阶段。
+
+首次仅验证运行 #5（46857210628）在 Python 环境准备时停止，未构建/打包/上传：固定 uv 0.13.1 的下载清单仅含至 Python 3.14.8，而本机已有锁定的 3.14.9，掩盖了 CI 冷启动差异。修复为在现有 uv 步骤前，使用固定 SHA 的官方 actions/setup-python v7.1.0 显式安装 .python-version 指定的 3.14.9；官方 Python 发行清单已确认有 Windows x64 构建。产品代码、Python patch、验证器依赖和发布授权范围均未改变，后续候选重新执行全部验证。
