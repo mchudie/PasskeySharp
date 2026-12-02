@@ -1,6 +1,6 @@
 # GraphTokenFetcher 单字段接入准备
 
-本轮只整理接入边界和可编译示例，没有修改 GraphTokenFetcher，没有读取账号工作簿/密钥或访问真实 Microsoft 账号。下一阶段先用本地 `0.1.0-preview.4` 候选包验证业务闭环，再决定发布。
+本文保留接入准备时的方案快照。后续 GraphTokenFetcher 已在独立实验中使用同一 preview.4 候选包完成真实微软账号的新进程迁移验证，实验与记录已提交为 `e42b28a18c074f6d7d44bcb3118d2933cb1b19a2`；主产品仍未接入。实际验证范围见 [preview.4 发行说明](../validation/preview-4-release.md)。
 
 ## 已核对的实际入口
 

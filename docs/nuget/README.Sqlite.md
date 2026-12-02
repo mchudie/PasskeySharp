@@ -42,13 +42,13 @@ Original code is MIT licensed. Dependencies retain their licenses: Microsoft.Dat
 
 See the [repository](https://github.com/mchudie/PasskeySharp) for the demo, source-distributed local API host, CHANGELOG and validation records. This package contains only the optional storage adapter, not the API host, tests or research documents. Portable PDBs contain SourceLink and embedded product source. A symbol package is supplied; remote source availability depends on the release commit being pushed.
 
-## Single-credential portability (preview.4 candidate)
+## Single-credential portability (preview.4)
 
-This preview.4 candidate adds `ExportCredentialUnencryptedAsync`, `ExportCredentialWithPasswordAsync`,
+Preview.4 adds `ExportCredentialUnencryptedAsync`, `ExportCredentialWithPasswordAsync`,
 `ExportCredentialWithKeyAsync`, `ImportCredentialAsync`, and `SetCredentialBackupStateAsync`.
 Exports require fresh vault authentication and trusted-host consent; portable serialization respects
 record/session usage guards. Unencrypted output contains the complete private credential. Imports
 are transactional, reject conflicts, and preserve existing target backup state for identical records.
 Serialization/export alone does not mark a backup complete. Original encrypted vault/backup formats
-and the local HTTP API remain unchanged. These methods are not in published preview.3.
+and the local HTTP API remain unchanged. These methods were added in preview.4.
 See `docs/passkey-data.md` in the repository for the versioned format and runnable example.

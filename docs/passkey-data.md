@@ -1,6 +1,6 @@
-# 单凭据 PasskeyData（未发布开发功能）
+# 单凭据 PasskeyData（0.1.0-preview.4）
 
-本功能在工作区实现，尚不包含在已发布的 `0.1.0-preview.3` 中。它序列化一条完整软件凭据，和 SQLite 保险库、整库备份、WebAuthn 响应分别版本化。Base64Url 是编码，不是加密。
+本功能自 `0.1.0-preview.4` 提供。它序列化一条完整软件凭据，和 SQLite 保险库、整库备份、WebAuthn 响应分别版本化。Base64Url 是编码，不是加密。
 
 ## 使用
 

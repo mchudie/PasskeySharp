@@ -1,6 +1,6 @@
 # PasskeySharp
 
-**0.1.0-preview.3 早期预览，不宣称生产可用。SDK 增加多算法与加密备份；独立本地 API 宿主通过版本化仓库源码提供。API 与保险库格式仍可能变化，仅使用可丢弃测试凭据。**
+**0.1.0-preview.4 早期预览，不宣称生产可用。SDK 支持完整单凭据序列化、可选加密和单凭据迁移；独立本地 API 宿主通过版本化仓库源码提供。API 与保险库格式仍可能变化，仅使用可丢弃测试凭据。**
 
 PasskeySharp 是可以直接嵌入普通 .NET 进程的 WebAuthn 软件认证器 SDK。最低目标 .NET 10；目前实际验证范围为 Windows x64 上的 .NET 10/11。
 
@@ -40,12 +40,12 @@ dotnet run --project samples/PasskeySharp.SdkExample -- https://login.example.co
 
 ## 安装与预览包
 
-预览包：[PasskeySharp](https://www.nuget.org/packages/PasskeySharp/0.1.0-preview.3)、[PasskeySharp.Storage.Sqlite](https://www.nuget.org/packages/PasskeySharp.Storage.Sqlite/0.1.0-preview.3)。按需安装指定版本，变更见 [CHANGELOG](CHANGELOG.md)：
+预览包：[PasskeySharp](https://www.nuget.org/packages/PasskeySharp/0.1.0-preview.4)、[PasskeySharp.Storage.Sqlite](https://www.nuget.org/packages/PasskeySharp.Storage.Sqlite/0.1.0-preview.4)。按需安装指定版本，变更见 [CHANGELOG](CHANGELOG.md)：
 
 ```powershell
-dotnet add package PasskeySharp --version 0.1.0-preview.3
+dotnet add package PasskeySharp --version 0.1.0-preview.4
 # 需要持久化时，适配器会同时依赖主包
-dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.3
+dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.4
 ```
 
 实际发布提交、上传与下载校验和、NuGet.org 隔离缓存安装、在线 SourceLink/PDB 结果见 [preview.3 发布记录](docs/validation/preview-3-publication.md)；此前的原生 SQLite 修复与历史产物见 [preview.2 发布记录](docs/validation/preview-2-publication.md)。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离缓存和明确的包源映射。
@@ -69,7 +69,7 @@ dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.3
 - IClientContextProvider 必须从受信宿主/会话获得 Origin。字符串本身不是网站身份证明，不能直接信任任意调用者的 options。低级 SoftwareAuthenticator API 仅供受信 Client 使用。
 - HTTPS DNS 与完整离线 PSL 域边界校验；HTTP localhost 必须显式允许。显式 null、重复字段、无效 Unicode 和错误类型不会被当成安全默认值。
 - 取消是协作式的：异步上下文/交互等待受期限控制，但 SDK 不能强制中断任意同步阻塞的宿主代码。自定义回调/store 应及时异步返回、配合 CancellationToken、释放未完成交互。store 已提交后取消不会回滚保存。
-- 调用方拥有并 Dispose store；同一进程中可让多个 SDK 对象复用 store。默认 InMemoryCredentialStore 随进程退出丢失；可选 SQLite store 保存认证加密记录。未发布开发功能增加经过授权的完整单凭据导出，见 [PasskeyData](docs/passkey-data.md)。
+- 调用方拥有并 Dispose store；同一进程中可让多个 SDK 对象复用 store。默认 InMemoryCredentialStore 随进程退出丢失；可选 SQLite store 保存认证加密记录。preview.4 增加经过授权的完整单凭据导出，见 [PasskeyData](docs/passkey-data.md)。
 - 锁库/改密使既有授权会话失效；元数据查询不解密私钥。密码验证的重试退避只对当前实例生效，不能代替强密码或阻止离线尝试。整库旧快照回滚、已返回的私钥内存副本和系统转储不在保护保证内。
 - 纯软件进程不能提供硬件不可导出保证，未取得 FIDO 认证。
 
@@ -95,7 +95,7 @@ Linux、macOS、AOT、trimming、WASM、真实网站浏览器接入尚未实测�
 
 ## 项目与验证
 
-未发布开发功能：[单凭据 PasskeyData](docs/passkey-data.md) 支持未加密完整序列化、可选密码或外部密钥保护，三种形式共用 CBOR＋PKCS#8 核心。普通认证不写回；保险库单凭据导入为独立事务，BS 管理与普通序列化分开。[业务数据库与 CSV/XLSX 示例](samples/PasskeySharp.PortabilityExample/README.md) 可直接运行。已发布 preview.3 不包含这些新接口。
+preview.4：[单凭据 PasskeyData](docs/passkey-data.md) 支持未加密完整序列化、可选密码或外部密钥保护，三种形式共用 CBOR＋PKCS#8 核心。普通认证不写回；保险库单凭据导入为独立事务，BS 管理与普通序列化分开。[业务数据库与 CSV/XLSX 示例](samples/PasskeySharp.PortabilityExample/README.md) 可直接运行。这些接口从 preview.4 开始提供。真实 Microsoft/单字段迁移验证与发布范围见 [preview.4 发行说明](docs/validation/preview-4-release.md)。
 
 | 位置 | 职责 |
 | --- | --- |

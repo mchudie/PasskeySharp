@@ -45,12 +45,12 @@ The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite 
 
 ## Security and scope
 
-This preview.4 candidate provides `PasskeyData.SerializeUnencrypted` / `DeserializeUnencrypted`,
+Preview.4 provides `PasskeyData.SerializeUnencrypted` / `DeserializeUnencrypted`,
 optional `SerializeWithPassword` / `DeserializeWithPassword`, and `SerializeWithKey` / `DeserializeWithKey`.
 These share one versioned CBOR + PKCS#8 core. **Unencrypted output contains the complete private credential**;
 Base64Url is only encoding. Byte overloads support application-owned encryption. Serialization preserves BS,
 and normal authentication does not rewrite the stored value. See the repository's `docs/passkey-data.md` for
-the format, limits and explicit export authorization requirements. Published preview.3 does not include these APIs.
+the format, limits and explicit export authorization requirements. These APIs were added in preview.4.
 
 ```csharp
 // source is an owned CredentialSource and the host has authorized its export.
