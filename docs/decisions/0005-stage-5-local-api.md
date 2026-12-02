@@ -1,7 +1,7 @@
 # ADR 0005：阶段 5 本地 API、调用归属和生命周期
 
 - 日期：2026-12-02。
-- 状态：首轮验收已获维护者认可，现进入 preview.3 最终审阅与发行；首轮结果见[阶段 5 验证记录](../validation/phase-5-results.md)，修复与发行证据另行记录。
+- 状态：首轮验收、最终审阅及 preview.3 发布已完成；首轮结果见[阶段 5 验证记录](../validation/phase-5-results.md)，最终证据见[发布记录](../validation/preview-3-publication.md)。
 - 前置：Chromium 调研及导航已独立提交 `c893c04eb18b1baf065a718f453266bf56c8d018`；保留其未来方向，当前不实现虚拟认证器、浏览器适配、CTAP2 或系统 provider。
 - 版本：0.1.0-preview.3；早期预览，不声明生产可用。NuGet 仍只发布主包与 SQLite 适配器，API 宿主和 Python 示例以版本化仓库源码交付。
 

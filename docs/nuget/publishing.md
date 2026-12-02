@@ -4,6 +4,8 @@
 
 工作流只响应 `workflow_dispatch`，从 `main` 分支运行。推送代码、创建 tag 和发布 GitHub Release 都不会自动推包。
 
+维护者已安装并授权 GitHub CLI。扩展未覆盖的 Actions/Workflow/Release 操作优先使用 `gh` / `gh api`，例如 `gh workflow run publish-nuget.yml --repo mchudie/PasskeySharp --ref main -f version=0.1.0-preview.3 -f publish=false`。仅在扩展、CLI 和 API 均无法满足需求时才使用浏览器；发布仍需维护者明确授权。
+
 ## 运行方式
 
 1. 将要发布的源码、包说明和 release notes 提交到 `main`。

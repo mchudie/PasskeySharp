@@ -48,7 +48,7 @@ dotnet add package PasskeySharp --version 0.1.0-preview.3
 dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.3
 ```
 
-实际发布提交、上传与下载校验和、NuGet.org 隔离缓存安装结果见 [preview.2 发布记录](docs/validation/preview-2-publication.md)。发布过程中采用上游 SQLite 修复解决了 Windows WAL 重开问题。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离缓存和明确的包源映射。
+实际发布提交、上传与下载校验和、NuGet.org 隔离缓存安装、在线 SourceLink/PDB 结果见 [preview.3 发布记录](docs/validation/preview-3-publication.md)；此前的原生 SQLite 修复与历史产物见 [preview.2 发布记录](docs/validation/preview-2-publication.md)。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离缓存和明确的包源映射。
 
 后续版本通过 [Publish NuGet](https://github.com/mchudie/PasskeySharp/actions/workflows/publish-nuget.yml) 手动触发发布。填写版本号，默认只验证包与 NuGet OIDC 身份认证；勾选 `publish` 后才上传。配置、产物和本地用法见[发布说明](docs/nuget/publishing.md)。
 
