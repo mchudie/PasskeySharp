@@ -92,12 +92,12 @@ internal sealed class ApiFixture : IAsyncDisposable
 
     internal async Task<OperationStatus> Wait(OperationReceipt receipt)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token); timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token); timeout.CancelAfter(TimeSpan.FromSeconds(60));
         while (true)
         {
             var status = (await Client.GetFromJsonAsync<OperationStatus>($"/v1/operations/{receipt.OperationId}", timeout.Token))!;
             if (status.State is "succeeded" or "failed" or "cancelled" or "expired") return status;
-            await Task.Delay(10, timeout.Token);
+            await Task.Delay(500, timeout.Token); // Match the native sample; polling must respect the real 300/minute limit on slower runners.
         }
     }
 
