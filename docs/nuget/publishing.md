@@ -44,7 +44,7 @@ NuGet.org 的 **Trusted Publishing** 策略：
 
 ## 验证与产物
 
-构建任务运行 `eng/pack-preview.ps1 -Version <version>`，执行锁定依赖恢复、Release 构建、全部测试、两个包的打包，以及 .NET 10/11 上三个隔离项目场景的 PackageReference 验证：仅主包不解析到 SQLite/ASP.NET Core（BouncyCastle 用于 Ed25519）、主包三算法独立 RP 注册/认证、仅引用 SQLite 适配器创建保险库并在新进程恢复认证及导入备份。每个场景独享空缓存和 package source mapping。验证还包含包身份、许可、README/XML 文档、包条目白名单、符号、SourceLink、嵌入源码及实际加载程序集的 hash。
+构建任务运行 `eng/pack-preview.ps1 -Version <version>`，执行锁定依赖恢复、独立 Python 向量检查、Release 构建、全部测试、两个包的打包，以及 .NET 10/11 上四种隔离消费场景：仅主包不引入 SQLite/ASP.NET Core/Open XML；主包通过账号字段和三种 PasskeyData 形式完成独立 RP 新进程认证；SQLite 包验证单凭据管理及原有备份/恢复；完整业务示例改用实际 PackageReference 后完成数据库与 CSV/XLSX 往返。每个场景独享空缓存和 package source mapping。验证还包含包身份、许可、README/XML 文档、新增 API、包条目白名单、符号、SourceLink、嵌入源码及实际加载程序集的 hash。
 
 preview.3 继续只发布两个 SDK NuGet ID。API 宿主的 IsPackable 明确为 false；它与 Python 示例通过版本 tag 的仓库源码交付，不提供新 NuGet 包、安装器或跨平台二进制包。源码归档保留研究和测试供开发使用；这些内容及内部 artifacts 不进入 NuGet/符号负载。后者的 PDB 只嵌入对应产品 C# 源码及编译器生成文件。
 
@@ -58,7 +58,7 @@ preview.3 继续只发布两个 SDK NuGet ID。API 宿主的 IsPackable 明确�
 # 默认使用 Directory.Build.props 中的版本
 pwsh -File eng/pack-preview.ps1
 # 为指定版本构建和验证，不上传包
-pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.3
+pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.4
 ```
 
 本地脚本不触发 GitHub Actions，也不上传包；远程源码下载不在包消费验证范围内。

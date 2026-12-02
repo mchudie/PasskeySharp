@@ -49,6 +49,8 @@ New-Item -ItemType Directory -Force -Path $env:VSTEST_ARTIFACTS_DIRECTORY | Out-
 
 & uv sync --locked --project (Join-Path $repoRoot 'eng/python-verifier') --link-mode copy
 if ($LASTEXITCODE -ne 0) { throw 'Independent Python verifier environment setup failed.' }
+& uv run --locked --project (Join-Path $repoRoot 'eng/python-verifier') python (Join-Path $repoRoot 'eng/python-verifier/verify_passkey_data.py')
+if ($LASTEXITCODE -ne 0) { throw 'Independent PasskeyData vector verification failed.' }
 Invoke-CheckedDotnet -Arguments @('restore', 'PasskeySharp.slnx', '--locked-mode', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('build', 'PasskeySharp.slnx', '-c', 'Release', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore', '-p:TestTfmsInParallel=false', $versionProperty)
@@ -66,6 +68,13 @@ $consumer = Join-Path $verificationRoot ($Name + '-' + [Guid]::NewGuid().ToStrin
 New-Item -ItemType Directory -Path $consumer | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'package-consumer') -File | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $consumer $_.Name)
+}
+Copy-Item -LiteralPath (Join-Path $repoRoot 'samples/PasskeySharp.PortabilityExample/AccountFieldCredentialStore.cs') -Destination $consumer
+if ($Name -eq 'example') {
+    $sampleDirectory = New-Item -ItemType Directory -Path (Join-Path $consumer 'sample')
+    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'samples/PasskeySharp.PortabilityExample') -Filter '*.cs' -File | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $sampleDirectory.FullName
+    }
 }
 $escapedSource = [System.Security.SecurityElement]::Escape($PackageDirectory)
 $config = @"
@@ -88,9 +97,9 @@ return $consumer
 
 $consumerResults = @()
 $packageResults = @()
-foreach ($mode in @('main-only', 'main', 'sqlite')) {
+foreach ($mode in @('main-only', 'main', 'sqlite', 'example')) {
     $consumer = New-PackageConsumer -Name $mode
-    $consumerProject = Join-Path $consumer $(if ($mode -eq 'main-only') { 'MainOnlyConsumer.csproj' } else { 'PackageConsumer.csproj' })
+    $consumerProject = Join-Path $consumer $(if ($mode -eq 'main-only') { 'MainOnlyConsumer.csproj' } elseif ($mode -eq 'example') { 'ExampleConsumer.csproj' } else { 'PackageConsumer.csproj' })
     $extra = @($consumerVersionProperty)
     if ($mode -eq 'sqlite') { $extra += '-p:IncludeSqlite=true' }
     Invoke-CheckedDotnet -Arguments (@('restore', $consumerProject, '--configfile', (Join-Path $consumer 'NuGet.Config'), '--packages', (Join-Path $consumer '.packages'), '--no-cache') + $extra)
@@ -99,16 +108,24 @@ foreach ($mode in @('main-only', 'main', 'sqlite')) {
     $modeSymbols = Join-Path $PackageDirectory "$id.$version.snupkg"
 foreach ($framework in @('net10.0', 'net11.0')) {
     Invoke-CheckedDotnet -Arguments (@('build', $consumerProject, '-c', 'Release', '-f', $framework, '--no-restore') + $extra)
-    $programArguments = if ($mode -eq 'main-only') { @($consumer) } else { @($modePackage, $modeSymbols, $commit, $repoRoot, $consumer, $Version) }
+    $programArguments = if ($mode -eq 'main-only') { @($consumer) } elseif ($mode -eq 'example') { @('demo', (Join-Path $consumer "demo-$framework")) } else { @($modePackage, $modeSymbols, $commit, $repoRoot, $consumer, $Version) }
     $runArguments = @('run', '--project', $consumerProject, '-c', 'Release', '-f', $framework, '--no-build', '--no-restore') + $extra + @('--') + $programArguments
     $result = & dotnet @runArguments
     if ($LASTEXITCODE -ne 0) { throw "Package consumer failed on $framework" }
     $result | Write-Output
     $json = $result -join [Environment]::NewLine
+    if ($mode -eq 'example') {
+        $demo = $json | ConvertFrom-Json
+        $assets = Get-Content -LiteralPath (Join-Path $consumer 'obj/project.assets.json') -Raw | ConvertFrom-Json
+        if ($assets.libraries."PasskeySharp/$Version".type -ne 'package') { throw 'Example did not consume the package.' }
+        $cachedDll = Join-Path $consumer ".packages/passkeysharp/$Version/lib/net10.0/PasskeySharp.dll"
+        if ($demo.sdkSha256 -ne (Get-FileHash -LiteralPath $cachedDll).Hash) { throw 'Example loaded a different SDK assembly.' }
+        $json = [pscustomobject]@{ package = 'PasskeySharp'; mode = 'example'; version = $Version; sourceCommit = $commit; demo = $demo; actualPackageReference = $true; passed = $true } | ConvertTo-Json -Depth 6
+    }
     [System.IO.File]::WriteAllText((Join-Path $verificationRoot "$mode-$framework.json"), $json, [System.Text.UTF8Encoding]::new($false))
     $consumerResults += ($json | ConvertFrom-Json)
 }
-    if ($mode -ne 'main-only') {
+    if ($mode -in @('main', 'sqlite')) {
         $packageResults += [pscustomobject]@{ packageId = $id; nupkgSha256 = (Get-FileHash -LiteralPath $modePackage).Hash; snupkgSha256 = (Get-FileHash -LiteralPath $modeSymbols).Hash }
     }
 }

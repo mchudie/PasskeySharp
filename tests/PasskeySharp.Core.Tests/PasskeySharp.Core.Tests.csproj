@@ -10,5 +10,6 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <Using Include="Xunit" />
+    <None Update="TestData/passkey-data-v1.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

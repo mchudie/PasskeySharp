@@ -15,17 +15,23 @@ var nativeVersion = nativeProbe.ServerVersion;
 PackageInspection.Check(System.Version.Parse(nativeVersion) >= new System.Version(3, 54, 1), "Native SQLite includes the Windows WAL reopen fix");
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 var token = timeout.Token;
-if (args[0] is "register" or "authenticate" or "restore")
+if (args[0] is "register" or "authenticate" or "restore" or "portable-restore")
 {
     var password = (await Console.In.ReadLineAsync(token) ?? throw new InvalidOperationException("Test password missing.")).ToCharArray();
     try
     {
-        var vaultPath = Path.Combine(args[1], args[0] == "restore" ? "restored.db" : "vault.db");
-        await using var vault = args[0] is "register" or "restore"
+        var vaultPath = Path.Combine(args[1], args[0] == "restore" ? "restored.db" : args[0] == "portable-restore" ? "portable-restored.db" : "vault.db");
+        await using var vault = args[0] is "register" or "restore" or "portable-restore"
             ? await SqliteCredentialStore.CreateAsync(vaultPath, password, cancellationToken: token)
             : await SqliteCredentialStore.OpenAsync(vaultPath, cancellationToken: token);
         if (!vault.IsUnlocked) await vault.UnlockAsync(password, token);
         if (args[0] == "restore") await vault.ImportBackupAsync(Path.Combine(args[1], "backup.pskb"), password, password, token);
+        if (args[0] == "portable-restore")
+        {
+            using var portable = PasskeyData.DeserializeUnencrypted(await File.ReadAllTextAsync(Path.Combine(args[1], "single-passkey.txt"), token));
+            PackageInspection.Check(await vault.ImportCredentialAsync(portable, password, token), "Single-credential import inserted");
+            PackageInspection.Check(!await vault.ImportCredentialAsync(portable, password, token), "Single-credential import is idempotent");
+        }
         // Simulated presence is test-only; password verification and crypto are real.
         var consent = new CallbackUserInteraction((request, _) => ValueTask.FromResult(new UserInteractionResult(request.OperationId, true, true, false)));
         var client = new PasskeyClient(vault, new FixedClientContextProvider("https://login.example.com"),
@@ -49,6 +55,23 @@ if (args[0] is "register" or "authenticate" or "restore")
             }, token);
             state = new(registered.Id, registered.PublicKey, registered.User.Id);
             await File.WriteAllTextAsync(statePath, JsonSerializer.Serialize(state), token);
+            var plain = await vault.ExportCredentialUnencryptedAsync("example.com", response.Id, password, token);
+            await File.WriteAllTextAsync(Path.Combine(args[1], "single-passkey.txt"), plain, token);
+            var protectedPassword = await vault.ExportCredentialWithPasswordAsync("example.com", response.Id, password, password, cancellationToken: token);
+            var key = RandomNumberGenerator.GetBytes(32);
+            try
+            {
+                var protectedKey = await vault.ExportCredentialWithKeyAsync("example.com", response.Id, password, key, token);
+                using var p = PasskeyData.DeserializeWithPassword(protectedPassword, password, token);
+                using var k = PasskeyData.DeserializeWithKey(protectedKey, key);
+                PackageInspection.Check(plain == PasskeyData.SerializeUnencrypted(p) && plain == PasskeyData.SerializeUnencrypted(k), "All vault single-export APIs preserve the core");
+            }
+            finally { CryptographicOperations.ZeroMemory(key); }
+            var session = vault.OpenSession();
+            await vault.SetCredentialBackupStateAsync("example.com", response.Id, false, password, token);
+            PackageInspection.Check(!session.InvalidationToken.IsCancellationRequested, "Unchanged backup state does not invalidate session");
+            await vault.SetCredentialBackupStateAsync("example.com", response.Id, true, password, token);
+            PackageInspection.Check(session.InvalidationToken.IsCancellationRequested, "Actual backup-state change invalidates session");
             await vault.ExportBackupAsync(Path.Combine(args[1], "backup.pskb"), password, password, token);
         }
         else
@@ -102,11 +125,13 @@ async Task<JsonElement> Run(string operation)
 var registration = await Run("register");
 var authentication = await Run("authenticate");
 var restored = await Run("restore");
+var portableRestored = await Run("portable-restore");
 PackageInspection.Check(registration.GetProperty("pid").GetInt32() != authentication.GetProperty("pid").GetInt32(), "New process after registration exited");
 PackageInspection.Check(registration.GetProperty("credentialId").GetString() == authentication.GetProperty("credentialId").GetString(), "Original credential restored, not re-registered");
 PackageInspection.Check(registration.GetProperty("credentialId").GetString() == restored.GetProperty("credentialId").GetString(), "Encrypted backup restored the same key in a fresh process");
+PackageInspection.Check(registration.GetProperty("credentialId").GetString() == portableRestored.GetProperty("credentialId").GetString(), "Single-credential package restored the same key in a fresh process");
 Console.WriteLine(JsonSerializer.Serialize(new { package = "PasskeySharp.Storage.Sqlite", version = args[5], sourceCommit = args[2],
     nativeSqliteVersion = nativeVersion,
     framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, productSourcesEmbeddedAndMatchedToGit = sourceFiles,
-    registration, authentication, restored, passed = true }, new JsonSerializerOptions { WriteIndented = true }));
+    registration, authentication, restored, portableRestored, passed = true }, new JsonSerializerOptions { WriteIndented = true }));
 internal sealed record PublicState(byte[] Id, byte[] PublicKey, byte[] UserHandle);

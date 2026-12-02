@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/samples/">
+    <Project Path="samples/PasskeySharp.PortabilityExample/PasskeySharp.PortabilityExample.csproj" />
     <Project Path="samples/PasskeySharp.Demo.Client/PasskeySharp.Demo.Client.csproj" />
     <Project Path="samples/PasskeySharp.Demo.RelyingParty/PasskeySharp.Demo.RelyingParty.csproj" />
     <Project Path="samples/PasskeySharp.SdkExample/PasskeySharp.SdkExample.csproj" />

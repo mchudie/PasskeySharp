@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
-using System.Text;
-using Org.BouncyCastle.Crypto.Generators;
-using Org.BouncyCastle.Crypto.Parameters;
+using PasskeySharp.Core;
 
 namespace PasskeySharp.Storage.Sqlite;
 
@@ -31,7 +29,7 @@ internal sealed class VaultHeader
     }
 
     internal static VaultHeader Wrap(ReadOnlySpan<byte> key, ReadOnlySpan<char> password, VaultKdfParameters parameters,
-        byte[]? vaultId = null, long generation = 1, int formatVersion = 2)
+        byte[]? vaultId = null, long generation = 1, int formatVersion = 2, CancellationToken cancellationToken = default)
     {
         if (formatVersion is not (1 or 2)) throw Invalid();
         parameters.Validate();
@@ -46,7 +44,7 @@ internal sealed class VaultHeader
         BinaryPrimitives.WriteInt64BigEndian(bytes.AsSpan(36), generation);
         RandomNumberGenerator.Fill(bytes.AsSpan(44, 16));
         RandomNumberGenerator.Fill(bytes.AsSpan(60, 12));
-        var derived = Derive(password, bytes.AsSpan(44, 16), parameters);
+        var derived = Derive(password, bytes.AsSpan(44, 16), parameters, cancellationToken);
         try
         {
             using var cipher = new AesGcm(derived, 16);
@@ -56,10 +54,10 @@ internal sealed class VaultHeader
         finally { CryptographicOperations.ZeroMemory(derived); }
     }
 
-    internal byte[] Unwrap(ReadOnlySpan<char> password)
+    internal byte[] Unwrap(ReadOnlySpan<char> password, CancellationToken cancellationToken = default)
     {
         ValidatePassword(password, creating: false);
-        var derived = Derive(password, Bytes.AsSpan(44, 16), Kdf);
+        var derived = Derive(password, Bytes.AsSpan(44, 16), Kdf, cancellationToken);
         var key = new byte[32];
         try
         {
@@ -75,26 +73,13 @@ internal sealed class VaultHeader
         finally { CryptographicOperations.ZeroMemory(derived); }
     }
 
-    internal static byte[] Derive(ReadOnlySpan<char> password, ReadOnlySpan<byte> salt, VaultKdfParameters parameters)
+    internal static byte[] Derive(ReadOnlySpan<char> password, ReadOnlySpan<byte> salt, VaultKdfParameters parameters, CancellationToken cancellationToken = default)
     {
-        var encoding = new UTF8Encoding(false, true);
-        byte[] input;
-        try { input = new byte[encoding.GetByteCount(password)]; encoding.GetBytes(password, input); }
-        catch (EncoderFallbackException) { throw new VaultException(VaultError.AuthenticationFailed, "Invalid password encoding."); }
-        var builder = new Argon2Parameters.Builder(Argon2Parameters.Argon2id)
-            .WithVersion(Argon2Parameters.Version13).WithMemoryAsKB(parameters.MemoryKiB)
-            .WithIterations(parameters.Iterations).WithParallelism(parameters.Parallelism).WithSalt(salt.ToArray());
-        var settings = builder.Build();
-        var output = new byte[32];
         try
         {
-            var generator = new Argon2BytesGenerator();
-            generator.Init(settings);
-            generator.GenerateBytes(input, output);
-            return output;
+            return PasswordKeyDerivation.Derive(password, salt, parameters.MemoryKiB, parameters.Iterations, parameters.Parallelism, cancellationToken);
         }
-        catch { CryptographicOperations.ZeroMemory(output); throw; }
-        finally { CryptographicOperations.ZeroMemory(input); settings.Clear(); builder.Clear(); }
+        catch (ArgumentException) { throw new VaultException(VaultError.AuthenticationFailed, "Invalid password encoding or length."); }
     }
 
     internal static void ValidatePassword(ReadOnlySpan<char> password, bool creating)

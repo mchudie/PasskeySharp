@@ -5,7 +5,7 @@
 Optional in-process SQLite credential storage and local password verification for PasskeySharp. Targets .NET 10; actually exercised on Windows x64 with .NET 10 and .NET 11. This package depends on the main PasskeySharp package; installing only PasskeySharp does not install SQLite. The main package uses BouncyCastle for pure Ed25519.
 
 ```sh
-dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.3
+dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.4
 ```
 
 This README describes the current source/package version. See the repository release record for published versions; stage 4 additions are not part of the older preview.2 package.
@@ -41,3 +41,14 @@ No automatic synchronization, password recovery, whole-file rollback/deletion pr
 Original code is MIT licensed. Dependencies retain their licenses: Microsoft.Data.Sqlite (MIT), BouncyCastle.Cryptography (MIT), SQLitePCLRaw (Apache-2.0), SQLite engine (public domain), and PasskeySharp (MIT code with MPL-2.0 PSL data). License text and third-party notices are included; dependency packages supply their own notices.
 
 See the [repository](https://github.com/mchudie/PasskeySharp) for the demo, source-distributed local API host, CHANGELOG and validation records. This package contains only the optional storage adapter, not the API host, tests or research documents. Portable PDBs contain SourceLink and embedded product source. A symbol package is supplied; remote source availability depends on the release commit being pushed.
+
+## Single-credential portability (preview.4 candidate)
+
+This preview.4 candidate adds `ExportCredentialUnencryptedAsync`, `ExportCredentialWithPasswordAsync`,
+`ExportCredentialWithKeyAsync`, `ImportCredentialAsync`, and `SetCredentialBackupStateAsync`.
+Exports require fresh vault authentication and trusted-host consent; portable serialization respects
+record/session usage guards. Unencrypted output contains the complete private credential. Imports
+are transactional, reject conflicts, and preserve existing target backup state for identical records.
+Serialization/export alone does not mark a backup complete. Original encrypted vault/backup formats
+and the local HTTP API remain unchanged. These methods are not in published preview.3.
+See `docs/passkey-data.md` in the repository for the versioned format and runnable example.

@@ -59,7 +59,7 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
         SqliteCredentialStore? vault = null;
         try
         {
-            var header = await Task.Run(() => VaultHeader.Wrap(key, copy, policy.Kdf), cancellationToken).ConfigureAwait(false);
+            var header = await Task.Run(() => VaultHeader.Wrap(key, copy, policy.Kdf, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             var fileOptions = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None };
             if (!OperatingSystem.IsWindows()) fileOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -117,7 +117,7 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
             InvalidateSession();
             using var connection = _database.Connect();
             var header = VaultDatabase.ReadHeader(connection);
-            try { key = await Task.Run(() => header.Unwrap(copy), cancellationToken).ConfigureAwait(false); }
+            try { key = await Task.Run(() => header.Unwrap(copy, cancellationToken), cancellationToken).ConfigureAwait(false); }
             catch (VaultException error) when (error.Error == VaultError.AuthenticationFailed) { PasswordFailed(); throw; }
             cancellationToken.ThrowIfCancellationRequested();
             var latest = VaultDatabase.ReadHeader(connection);
@@ -145,7 +145,7 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
             CheckPasswordBackoff();
             using var connection = _database.Connect();
             CheckHeader(connection, null, session);
-            try { candidate = await Task.Run(() => session.Header.Unwrap(copy), cancellationToken).ConfigureAwait(false); }
+            try { candidate = await Task.Run(() => session.Header.Unwrap(copy, cancellationToken), cancellationToken).ConfigureAwait(false); }
             catch (VaultException error) when (error.Error == VaultError.AuthenticationFailed) { PasswordFailed(); return false; }
             cancellationToken.ThrowIfCancellationRequested();
             CheckHeader(connection, null, session);
@@ -179,11 +179,11 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
             CheckPasswordBackoff();
             using var connection = _database.Connect();
             CheckHeader(connection, null, session);
-            try { checkedKey = await Task.Run(() => session.Header.Unwrap(current), cancellationToken).ConfigureAwait(false); }
+            try { checkedKey = await Task.Run(() => session.Header.Unwrap(current, cancellationToken), cancellationToken).ConfigureAwait(false); }
             catch (VaultException error) when (error.Error == VaultError.AuthenticationFailed) { PasswordFailed(); throw; }
             if (!CryptographicOperations.FixedTimeEquals(checkedKey, session.Key)) throw VaultHeader.Invalid();
             var header = await Task.Run(() => VaultHeader.Wrap(checkedKey, next, session.Header.Kdf, session.Header.VaultId,
-                checked(session.Header.Generation + 1), session.Header.FormatVersion), cancellationToken).ConfigureAwait(false);
+                checked(session.Header.Generation + 1), session.Header.FormatVersion, cancellationToken), cancellationToken).ConfigureAwait(false);
             using var transaction = connection.BeginTransaction(deferred: false);
             CheckHeader(connection, transaction, session);
             VaultDatabase.SetHeader(connection, transaction, header, insert: false);

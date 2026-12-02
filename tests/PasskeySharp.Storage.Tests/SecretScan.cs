@@ -17,7 +17,7 @@ internal sealed class SecretScan : IDisposable
         { DataSource = fixture.Path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
         connection.Open();
         var header = VaultDatabase.ReadHeader(connection);
-        var dataKey = header.Unwrap(fixture.Password);
+        var dataKey = header.Unwrap(fixture.Password, TestContext.Current.CancellationToken);
         try
         {
             using var command = connection.CreateCommand();

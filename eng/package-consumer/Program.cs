@@ -8,8 +8,10 @@ using Fido2NetLib;
 using Fido2NetLib.Objects;
 using PasskeySharp.Core;
 using PasskeySharp.WebAuthn;
+using PasskeySharp.PortabilityExample;
 using RpVerification = Fido2NetLib.Objects.UserVerificationRequirement;
 
+if (args.Length > 0 && args[0] == "portable-auth") { await PortablePackageChecks.ChildAsync(args); return 0; }
 if (args.Length != 6)
 {
     Console.Error.WriteLine("Arguments: nupkg snupkg sourceCommit repositoryRoot consumerRoot version");
@@ -19,8 +21,9 @@ if (args.Length != 6)
 try
 {
     var sourceFiles = PackageInspection.Verify(args[0], args[1], args[2], args[3], args[4], args[5]);
-    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(90));
     var token = cancellation.Token;
+    var portability = new List<object>();
     foreach (var algorithm in new[] { -7, -257, -8 })
     {
     var rp = new Fido2(new Fido2Configuration
@@ -39,7 +42,15 @@ try
     var offered = JsonNode.Parse(options.ToJson())!;
     offered["pubKeyCredParams"] = new JsonArray(new JsonObject { ["type"] = "public-key", ["alg"] = algorithm });
     options = JsonSerializer.Deserialize<CredentialCreateOptions>(offered.ToJsonString())!;
-    using var store = new InMemoryCredentialStore();
+    var rowPath = Path.Combine(args[4], $"account-{algorithm}.json");
+    string? accountField = null;
+    var saves = 0;
+    var store = new AccountFieldCredentialStore("example.com", null, async (expected, next, ct) =>
+    {
+        if (accountField != expected) return false;
+        await File.WriteAllTextAsync(rowPath, JsonSerializer.Serialize(new { PasskeyData = next }), ct);
+        accountField = next; saves++; return true;
+    });
     var context = new FixedClientContextProvider("https://login.example.com");
     var deniedClient = new PasskeyClient(store, context);
     try
@@ -109,6 +120,9 @@ try
         }
         catch (Fido2VerificationException) { }
     }
+    PackageInspection.Check(saves == 1, "Only registration saved the account field");
+    using var source = (await store.ReadAsync("example.com", response.Id, token))!;
+    portability.Add(await PortablePackageChecks.RunAsync(source, rp, registered, user, args[4], rowPath, token));
     }
 
     Console.WriteLine(JsonSerializer.Serialize(new
@@ -123,6 +137,7 @@ try
         informationalVersion = typeof(PasskeyClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion,
         productSourcesEmbeddedAndMatchedToGit = sourceFiles,
         algorithms = new[] { -7, -257, -8 },
+        portability,
         sourceLinkRemoteFetch = "Not verified: embedded source and commit mapping are validated offline; remote retrieval is not exercised.",
         checks = new[] { "real PackageReference and isolated cache", "single implementation assembly", "licenses/readme/XML docs",
             "matching portable PDB and symbols", "SourceLink commit mapping and embedded source hashes",

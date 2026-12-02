@@ -1,4 +1,5 @@
 using PasskeySharp.Storage.Sqlite;
+using PasskeySharp.Core;
 
 namespace PasskeySharp.Storage.Tests;
 
@@ -12,6 +13,9 @@ public sealed class ManagementQueueTests
     [InlineData("forget")]
     [InlineData("upgrade")]
     [InlineData("password")]
+    [InlineData("export-one")]
+    [InlineData("import-one")]
+    [InlineData("state-one")]
     public async Task QueuedManagementCannotAdoptAReopenedSession(string operation)
     {
         await using var f = await VaultFixture.Create();
@@ -19,6 +23,7 @@ public sealed class ManagementQueueTests
         var backup = Path.Combine(f.DirectoryPath, "existing.pskb");
         var destination = Path.Combine(f.DirectoryPath, "must-not-exist.pskb");
         await f.Vault.ExportBackupAsync(backup, f.Password, f.Password, Token);
+        using var importSource = PasskeyData.DeserializeUnencrypted(await f.Vault.ExportCredentialUnencryptedAsync("example.com", created.Id, f.Password, Token));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var release = new ManualResetEventSlim();
         var first = 0;
@@ -47,6 +52,9 @@ public sealed class ManagementQueueTests
                     "import" => f.Vault.ImportBackupAsync(backup, f.Password, f.Password, Token),
                     "forget" => f.Vault.MarkBackupsUnavailableAsync(f.Password, Token),
                     "upgrade" => f.Vault.UpgradeAsync(f.Password, Token),
+                    "export-one" => f.Vault.ExportCredentialUnencryptedAsync("example.com", created.Id, f.Password, Token),
+                    "import-one" => f.Vault.ImportCredentialAsync(importSource, f.Password, Token),
+                    "state-one" => f.Vault.SetCredentialBackupStateAsync("example.com", created.Id, true, f.Password, Token),
                     _ => f.Vault.ChangePasswordAsync(f.Password, newPassword, Token)
                 };
             }

@@ -69,7 +69,7 @@ dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.3
 - IClientContextProvider 必须从受信宿主/会话获得 Origin。字符串本身不是网站身份证明，不能直接信任任意调用者的 options。低级 SoftwareAuthenticator API 仅供受信 Client 使用。
 - HTTPS DNS 与完整离线 PSL 域边界校验；HTTP localhost 必须显式允许。显式 null、重复字段、无效 Unicode 和错误类型不会被当成安全默认值。
 - 取消是协作式的：异步上下文/交互等待受期限控制，但 SDK 不能强制中断任意同步阻塞的宿主代码。自定义回调/store 应及时异步返回、配合 CancellationToken、释放未完成交互。store 已提交后取消不会回滚保存。
-- 调用方拥有并 Dispose store；同一进程中可让多个 SDK 对象复用 store。默认 InMemoryCredentialStore 随进程退出丢失；可选 SQLite store 保存认证加密记录，不提供明文私钥导出。
+- 调用方拥有并 Dispose store；同一进程中可让多个 SDK 对象复用 store。默认 InMemoryCredentialStore 随进程退出丢失；可选 SQLite store 保存认证加密记录。未发布开发功能增加经过授权的完整单凭据导出，见 [PasskeyData](docs/passkey-data.md)。
 - 锁库/改密使既有授权会话失效；元数据查询不解密私钥。密码验证的重试退避只对当前实例生效，不能代替强密码或阻止离线尝试。整库旧快照回滚、已返回的私钥内存副本和系统转储不在保护保证内。
 - 纯软件进程不能提供硬件不可导出保证，未取得 FIDO 认证。
 
@@ -94,6 +94,8 @@ ES256/P-256 + SHA-256、RS256/RSA PKCS#1 v1.5 + SHA-256、pure Ed25519（COSE -8
 Linux、macOS、AOT、trimming、WASM、真实网站浏览器接入尚未实测，不据跨平台 TFM 宣称兼容。请使用可丢弃的测试凭据，不依赖此版本保存不可丢失的真实账号凭据。
 
 ## 项目与验证
+
+未发布开发功能：[单凭据 PasskeyData](docs/passkey-data.md) 支持未加密完整序列化、可选密码或外部密钥保护，三种形式共用 CBOR＋PKCS#8 核心。普通认证不写回；保险库单凭据导入为独立事务，BS 管理与普通序列化分开。[业务数据库与 CSV/XLSX 示例](samples/PasskeySharp.PortabilityExample/README.md) 可直接运行。已发布 preview.3 不包含这些新接口。
 
 | 位置 | 职责 |
 | --- | --- |
@@ -123,7 +125,7 @@ dotnet test PasskeySharp.slnx -c Release --no-build --no-restore -p:TestTfmsInPa
 # 已提交、干净工作区：构建、测试、打包和独立包消费；不会上传或 push
 pwsh -File eng/pack-preview.ps1
 # 指定版本，仍然只构建和验证
-pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.3
+pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.4
 ```
 
 SourceLink 绑定实际 Git 提交；主包 PDB 和符号包都嵌入产品源码。GitHub Actions 从 `main` 的对应提交构建发布包。本地打包要求干净的已提交工作区，在线下载源码还要求该提交已推送；内嵌源码也可用于离线调试。包验证检查源码和提交映射，不宣称已经测试远程源码下载。

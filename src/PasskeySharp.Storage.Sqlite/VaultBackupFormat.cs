@@ -17,7 +17,7 @@ internal static class VaultBackupFormat
         var key = RandomNumberGenerator.GetBytes(32);
         try
         {
-            var header = VaultHeader.Wrap(key, password, kdf);
+            var header = VaultHeader.Wrap(key, password, kdf, cancellationToken: token);
             var writer = new CborWriter(CborConformanceMode.Ctap2Canonical);
             writer.WriteStartArray(sources.Count);
             for (var i = 0; i < sources.Count; i++)
@@ -48,7 +48,7 @@ internal static class VaultBackupFormat
             || BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(8)) != file.Length - PrefixLength - 32) throw VaultHeader.Invalid();
         var header = new VaultHeader(file.AsSpan(12, VaultHeader.Length).ToArray());
         if (header.FormatVersion != 2) throw VaultHeader.Invalid();
-        var key = header.Unwrap(password);
+        var key = header.Unwrap(password, token);
         var sources = new List<CredentialSource>();
         try
         {

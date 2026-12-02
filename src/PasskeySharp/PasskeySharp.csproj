@@ -14,7 +14,7 @@
     <RepositoryUrl>https://github.com/mchudie/PasskeySharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageReleaseNotes>Early preview with unstable APIs. Adds RS256 and pure Ed25519 alongside ES256, versioned protected credentials and backup-state handling. The optional SQLite adapter provides encrypted backup/import. Windows x64 on .NET 10/11 is the tested runtime scope. Not production-ready.</PackageReleaseNotes>
+    <PackageReleaseNotes>Preview.4 adds complete single-credential PasskeyData serialization with explicit unencrypted, password-protected and external-key-protected forms sharing a CBOR + PKCS#8 core. Includes version/size/KDF bounds and export usage guards. Windows x64 on .NET 10/11 is the tested scope. APIs remain provisional; not production-ready.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <DebugType>portable</DebugType>
     <EmbedAllSources>true</EmbedAllSources>

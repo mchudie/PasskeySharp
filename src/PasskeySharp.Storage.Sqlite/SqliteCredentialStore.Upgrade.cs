@@ -49,7 +49,7 @@ public sealed partial class SqliteCredentialStore
         byte[]? candidate = null;
         try
         {
-            try { candidate = await Task.Run(() => session.Header.Unwrap(password), token).ConfigureAwait(false); }
+            try { candidate = await Task.Run(() => session.Header.Unwrap(password, token), token).ConfigureAwait(false); }
             catch (VaultException error) when (error.Error == VaultError.AuthenticationFailed) { PasswordFailed(); throw; }
             token.ThrowIfCancellationRequested(); CheckHeader(connection, null, session);
             if (!CryptographicOperations.FixedTimeEquals(candidate, session.Key)) throw VaultHeader.Invalid();
@@ -60,7 +60,7 @@ public sealed partial class SqliteCredentialStore
 
     private static Task<VaultHeader> Rewrap(Session session, char[] password, CancellationToken token)
         => Task.Run(() => VaultHeader.Wrap(session.Key, password, session.Header.Kdf, session.Header.VaultId,
-            checked(session.Header.Generation + 1), formatVersion: 2), token);
+            checked(session.Header.Generation + 1), formatVersion: 2, cancellationToken: token), token);
 
     private void CommitManagement(SqliteTransaction transaction, Session session, VaultHeader header, CancellationToken token)
     {

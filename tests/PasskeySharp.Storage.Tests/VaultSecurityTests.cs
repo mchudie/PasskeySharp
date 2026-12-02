@@ -29,7 +29,7 @@ public sealed class VaultSecurityTests
         var rp = new RpFixture();
         var response = await f.Client().RegisterAsync(rp.Creation().ToJson(), Token);
         var header = VaultDatabase.ReadHeader(keeper);
-        var dataKey = header.Unwrap(f.Password);
+        var dataKey = header.Unwrap(f.Password, TestContext.Current.CancellationToken);
         byte[] privateKey = [];
         try
         {

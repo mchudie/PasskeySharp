@@ -7,7 +7,7 @@ PasskeySharp is an in-process C# WebAuthn software authenticator SDK targeting .
 ## Install
 
 ```sh
-dotnet add package PasskeySharp --version 0.1.0-preview.3
+dotnet add package PasskeySharp --version 0.1.0-preview.4
 ```
 
 ## High-level API
@@ -44,6 +44,29 @@ A new client can reuse the same store within the process. The caller owns and di
 The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite vault, password unlock, per-operation local password verification, encrypted backups and atomic import. Installing only PasskeySharp does not install SQLite. BouncyCastle is a main-package dependency for pure Ed25519. See the repository's stage 4 guide for the current development version and upgrade boundaries. Core exposes protected storage envelopes and a short signing guard without adding database dependencies to this package.
 
 ## Security and scope
+
+This preview.4 candidate provides `PasskeyData.SerializeUnencrypted` / `DeserializeUnencrypted`,
+optional `SerializeWithPassword` / `DeserializeWithPassword`, and `SerializeWithKey` / `DeserializeWithKey`.
+These share one versioned CBOR + PKCS#8 core. **Unencrypted output contains the complete private credential**;
+Base64Url is only encoding. Byte overloads support application-owned encryption. Serialization preserves BS,
+and normal authentication does not rewrite the stored value. See the repository's `docs/passkey-data.md` for
+the format, limits and explicit export authorization requirements. Published preview.3 does not include these APIs.
+
+```csharp
+// source is an owned CredentialSource and the host has authorized its export.
+string value = PasskeyData.SerializeUnencrypted(source);
+using var restored = PasskeyData.DeserializeUnencrypted(value);
+string passwordProtected = PasskeyData.SerializeWithPassword(source, passwordChars);
+using var unlocked = PasskeyData.DeserializeWithPassword(passwordProtected, passwordChars);
+string keyProtected = PasskeyData.SerializeWithKey(source, key32);
+using var fromKey = PasskeyData.DeserializeWithKey(keyProtected, key32);
+```
+
+Unencrypted `psku:` data needs no original vault or unlock material. `pskp:` and `pskk:` require
+their separately managed password or 32-byte high-entropy key. The v1 core is common to all three.
+Restoration validates the fields, algorithm and PKCS#8 key; callers still enforce account identity
+and import conflicts. The main package has no SQLite or spreadsheet dependency. A runnable
+account-field/database/CSV/XLSX example is supplied in the repository, separately from the package.
 
 - ES256/P-256, RS256 (RSA PKCS#1 v1.5/SHA-256), and pure Ed25519 (COSE -8) are implemented. Selection respects RP order. Only none attestation is implemented. New -9/-19 identifiers are not aliased to existing credentials.
 - The client validates HTTPS DNS origins and RP domain relationships using a pinned complete offline Public Suffix List. HTTP localhost requires explicit host policy.

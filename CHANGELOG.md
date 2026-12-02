@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-preview.4 (candidate, unpublished)
+
+- Add complete single-credential PasskeyData serialization with a shared versioned CBOR + PKCS#8 core: explicit unencrypted, password-protected, and external-key-protected forms, plus binary core APIs for application-owned encryption.
+- Add freshly authenticated SQLite single-credential exports, conflict-checked transactional import, and separate per-credential backup-state management. Preserve existing vault and backup formats and check source usage leases during portable export.
+- Bound and serialize active Argon2 jobs across portable protection and vault operations; retain explicit parameter, input-size and cancellation checks.
+- Add a runnable business TEXT-field store and CSV/XLSX example, fixed public synthetic vectors, independent Python envelope verification, RSA-4096/long-metadata checks, and independent RP registration-to-new-process-authentication tests.
+- Propagate vault KDF cancellation, make repeated backup-state assignments a no-op, and verify the new APIs with isolated package consumers and an account-field adapter example.
+
 ## 0.1.0-preview.3
 
 Early preview; not production-ready. Public APIs and vault formats may change. Use disposable credentials.

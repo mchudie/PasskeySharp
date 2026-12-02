@@ -8,6 +8,8 @@ using PasskeySharp.WebAuthn;
 // Disposable test credentials only. This harness is not a product executable or an unattended authorization option.
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
 var token = timeout.Token;
+if (args[0].StartsWith("portable-", StringComparison.Ordinal))
+    return await PortableProtocol.Run(args, token);
 var passwordText = await Console.In.ReadLineAsync(token) ?? throw new InvalidOperationException("Test password missing on stdin.");
 var password = passwordText.ToCharArray();
 passwordText = "";

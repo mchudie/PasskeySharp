@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFrameworks>net10.0;net11.0</TargetFrameworks></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
+    <ProjectReference Include="../../samples/PasskeySharp.PortabilityExample/PasskeySharp.PortabilityExample.csproj" />
+  </ItemGroup>
 </Project>

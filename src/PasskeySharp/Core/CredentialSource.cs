@@ -5,7 +5,7 @@ namespace PasskeySharp.Core;
 
 /// <summary>
 /// Owned in-memory credential source for trusted stores. Copy before retaining; dispose to clear the PKCS#8 buffer.
-/// Persistence uses authenticated encrypted envelopes; no plaintext private-key export or arbitrary signing API is exposed.
+/// Persistence can use authenticated encrypted envelopes. Explicit PasskeyData serialization exports complete credentials.
 /// </summary>
 public sealed class CredentialSource : IDisposable
 {
@@ -47,6 +47,37 @@ public sealed class CredentialSource : IDisposable
 
     internal byte[] CosePublicKey => (byte[])_cosePublicKey.Clone();
     internal byte[] PublicKeySpki => (byte[])_publicKeySpki.Clone();
+
+    internal static CredentialSource FromPortableStorage(CredentialInfo info, byte[] pkcs8)
+    {
+        var material = CredentialCryptography.ValidateAndEncode(info.Algorithm, pkcs8);
+        return new CredentialSource(info, (byte[])pkcs8.Clone(), material.Cose, material.Spki);
+    }
+
+    // Export is a credential use, just like signing. Acquire the store guard before the key lock.
+    // Callers do password derivation before entering this short lease; no UI or async work belongs here.
+    internal T Export<T>(Func<CredentialInfo, byte[], T> encode)
+    {
+        T? result = default;
+        var returned = false;
+        try
+        {
+            using (_acquireUsageLease?.Invoke())
+            {
+                lock (_gate)
+                {
+                    ObjectDisposedException.ThrowIf(_privateKey is null, this);
+                    result = encode(Info, _privateKey);
+                }
+            }
+            returned = true;
+            return result;
+        }
+        finally
+        {
+            if (!returned && result is byte[] bytes) CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
 
     /// <summary>Returns only the public SubjectPublicKeyInfo, useful to trusted stores when checking import identity.</summary>
     public byte[] ExportSubjectPublicKeyInfo() => (byte[])_publicKeySpki.Clone();
@@ -92,7 +123,7 @@ public sealed class CredentialSource : IDisposable
     /// <param name="credential">Authenticated encrypted envelopes.</param>
     /// <param name="protectionKey">The 256-bit storage key.</param>
     /// <param name="context">The bound vault and record identity.</param>
-    /// <param name="acquireUsageLease">Optional trusted-store guard, acquired before signing and disposed before returning the signature.
+    /// <param name="acquireUsageLease">Optional trusted-store guard, acquired before signing or portable export and disposed before returning the result.
     /// It must reject an invalid session or changed record, serialize revocation, and release resources even when disposal throws.
     /// Copies retain this guard. No UI or asynchronous user interaction belongs in this short synchronous lease.</param>
     public static CredentialSource FromProtectedStorage(ProtectedCredential credential, ReadOnlySpan<byte> protectionKey, ReadOnlySpan<byte> context,

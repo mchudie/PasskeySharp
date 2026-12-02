@@ -10,6 +10,8 @@
     <PackageReference Include="Fido2" Version="[4.3.3]" />
     <Compile Include="PackageInspection.cs" />
     <Compile Include="Program.cs" Condition="'$(IncludeSqlite)' != 'true'" />
+    <Compile Include="PortablePackageChecks.cs" Condition="'$(IncludeSqlite)' != 'true'" />
+    <Compile Include="AccountFieldCredentialStore.cs" Condition="'$(IncludeSqlite)' != 'true'" />
     <Compile Include="SqliteProgram.cs" Condition="'$(IncludeSqlite)' == 'true'" />
   </ItemGroup>
   <Target Name="RequirePasskeySharpVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild">

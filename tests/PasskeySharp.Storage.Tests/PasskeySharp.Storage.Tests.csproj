@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
+    <ProjectReference Include="../../samples/PasskeySharp.PortabilityExample/PasskeySharp.PortabilityExample.csproj" />
     <ProjectReference Include="../../samples/PasskeySharp.Demo.RelyingParty/PasskeySharp.Demo.RelyingParty.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../PasskeySharp.ProcessHarness/PasskeySharp.ProcessHarness.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../PasskeySharp.LegacyFixture/PasskeySharp.LegacyFixture.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />

@@ -45,6 +45,7 @@ internal static class PackageInspection
             .Select(e => e.FullName).SequenceEqual(new[] { libraryPath + ".dll" }), "One implementation assembly per package");
         var readme = Encoding.UTF8.GetString(Read(zip, Value("readme")));
         Check(readme.Contains("Early preview") && readme.Contains("not production-ready"), "Early-preview README");
+        Check(readme.Contains(isSqlite ? "ExportCredentialUnencryptedAsync" : "SerializeUnencrypted"), "README describes portable APIs");
         Check(Encoding.UTF8.GetString(Read(zip, "LICENSE")).StartsWith("MIT License"), "MIT text");
         Check(Encoding.UTF8.GetString(Read(zip, "THIRD-PARTY-NOTICES.md")).Contains("Public Suffix List"), "Third-party notices");
         if (!isSqlite)
@@ -56,6 +57,10 @@ internal static class PackageInspection
         var docs = XDocument.Load(documentationStream);
         Check(docs.Descendants("member").Any(e => ((string?)e.Attribute("name"))?.StartsWith(isSqlite
             ? "M:PasskeySharp.Storage.Sqlite.SqliteCredentialStore.CreateAsync" : "M:PasskeySharp.WebAuthn.PasskeyClient.RegisterAsync") == true), "Public API XML documentation");
+        foreach (var method in isSqlite
+            ? new[] { "ExportCredentialUnencryptedAsync", "ExportCredentialWithPasswordAsync", "ExportCredentialWithKeyAsync", "ImportCredentialAsync", "SetCredentialBackupStateAsync" }
+            : new[] { "SerializeUnencrypted", "DeserializeUnencrypted", "SerializeUnencryptedBytes", "DeserializeUnencryptedBytes", "SerializeWithPassword", "DeserializeWithPassword", "SerializeWithKey", "DeserializeWithKey" })
+            Check(docs.Descendants("member").Any(e => ((string?)e.Attribute("name"))?.Contains("." + method + "(", StringComparison.Ordinal) == true), "Portable XML docs: " + method);
 
         var dll = Read(zip, libraryPath + ".dll");
         Check(SHA256.HashData(dll).SequenceEqual(SHA256.HashData(File.ReadAllBytes(loadedAssembly.Location))), "Consumer loaded the packaged assembly bytes");
