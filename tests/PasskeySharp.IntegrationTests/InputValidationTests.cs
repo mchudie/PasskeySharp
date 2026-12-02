@@ -113,7 +113,7 @@ public sealed class InputValidationTests
     {
         using var store = new InMemoryCredentialStore();
         var json = ClientPolicyTests.Creation();
-        json["pubKeyCredParams"]![0]!["alg"] = -257;
+        json["pubKeyCredParams"]![0]!["alg"] = -999;
         var client = new PasskeyClient(store, new FixedClientContextProvider("https://example.com"), new SimulatedUser());
         var error = await Assert.ThrowsAsync<PasskeyException>(() => client.RegisterAsync(json.ToJsonString(), Token));
         Assert.Equal(PasskeyError.UnsupportedAlgorithm, error.Error);

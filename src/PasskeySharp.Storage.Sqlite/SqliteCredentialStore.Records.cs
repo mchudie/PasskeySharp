@@ -111,6 +111,7 @@ public sealed partial class SqliteCredentialStore
         try
         {
             var session = RequireSession(epoch);
+            if (write) RequireWritableFormat(session);
             using var connection = _database.Connect();
             using var transaction = connection.BeginTransaction(deferred: !write);
             CheckHeader(connection, transaction, session);
@@ -146,6 +147,12 @@ public sealed partial class SqliteCredentialStore
             result.Add(new Record(row.Id, row.Metadata, info));
         }
         return result;
+    }
+
+    private static void RequireWritableFormat(Session session)
+    {
+        if (session.Header.FormatVersion != 2)
+            throw new VaultException(VaultError.UpgradeRequired, "Upgrade the vault explicitly before writing with this SDK.");
     }
 
     private static byte[] Context(VaultHeader header, byte[] recordId)

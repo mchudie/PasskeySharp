@@ -94,8 +94,8 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
             using var connection = vault._database.Connect();
             using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA user_version;";
-            if (Convert.ToInt32(command.ExecuteScalar()) != 1) throw VaultHeader.Invalid();
-            _ = VaultDatabase.ReadHeader(connection);
+            var version = Convert.ToInt32(command.ExecuteScalar());
+            if (version is not (1 or 2) || VaultDatabase.ReadHeader(connection).FormatVersion != version) throw VaultHeader.Invalid();
             return Task.FromResult(vault);
         }
         catch { vault.Dispose(); throw; }
@@ -164,6 +164,9 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
     {
         VaultHeader.ValidatePassword(currentPassword.Span, creating: false);
         VaultHeader.ValidatePassword(newPassword.Span, creating: true);
+        var captured = CaptureManagementSession(cancellationToken);
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, captured.Token);
+        cancellationToken = operation.Token;
         var current = currentPassword.ToArray();
         var next = newPassword.ToArray();
         byte[]? checkedKey = null;
@@ -172,7 +175,7 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
         {
             await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             entered = true;
-            var session = RequireSession(null);
+            var session = RequireSession(captured.Epoch);
             CheckPasswordBackoff();
             using var connection = _database.Connect();
             CheckHeader(connection, null, session);
@@ -180,7 +183,7 @@ public sealed partial class SqliteCredentialStore : ICredentialStore, ICredentia
             catch (VaultException error) when (error.Error == VaultError.AuthenticationFailed) { PasswordFailed(); throw; }
             if (!CryptographicOperations.FixedTimeEquals(checkedKey, session.Key)) throw VaultHeader.Invalid();
             var header = await Task.Run(() => VaultHeader.Wrap(checkedKey, next, session.Header.Kdf, session.Header.VaultId,
-                checked(session.Header.Generation + 1)), cancellationToken).ConfigureAwait(false);
+                checked(session.Header.Generation + 1), session.Header.FormatVersion), cancellationToken).ConfigureAwait(false);
             using var transaction = connection.BeginTransaction(deferred: false);
             CheckHeader(connection, transaction, session);
             VaultDatabase.SetHeader(connection, transaction, header, insert: false);

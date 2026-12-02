@@ -15,16 +15,17 @@ var nativeVersion = nativeProbe.ServerVersion;
 PackageInspection.Check(System.Version.Parse(nativeVersion) >= new System.Version(3, 54, 1), "Native SQLite includes the Windows WAL reopen fix");
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 var token = timeout.Token;
-if (args[0] is "register" or "authenticate")
+if (args[0] is "register" or "authenticate" or "restore")
 {
     var password = (await Console.In.ReadLineAsync(token) ?? throw new InvalidOperationException("Test password missing.")).ToCharArray();
     try
     {
-        var vaultPath = Path.Combine(args[1], "vault.db");
-        await using var vault = args[0] == "register"
+        var vaultPath = Path.Combine(args[1], args[0] == "restore" ? "restored.db" : "vault.db");
+        await using var vault = args[0] is "register" or "restore"
             ? await SqliteCredentialStore.CreateAsync(vaultPath, password, cancellationToken: token)
             : await SqliteCredentialStore.OpenAsync(vaultPath, cancellationToken: token);
         if (!vault.IsUnlocked) await vault.UnlockAsync(password, token);
+        if (args[0] == "restore") await vault.ImportBackupAsync(Path.Combine(args[1], "backup.pskb"), password, password, token);
         // Simulated presence is test-only; password verification and crypto are real.
         var consent = new CallbackUserInteraction((request, _) => ValueTask.FromResult(new UserInteractionResult(request.OperationId, true, true, false)));
         var client = new PasskeyClient(vault, new FixedClientContextProvider("https://login.example.com"),
@@ -48,6 +49,7 @@ if (args[0] is "register" or "authenticate")
             }, token);
             state = new(registered.Id, registered.PublicKey, registered.User.Id);
             await File.WriteAllTextAsync(statePath, JsonSerializer.Serialize(state), token);
+            await vault.ExportBackupAsync(Path.Combine(args[1], "backup.pskb"), password, password, token);
         }
         else
         {
@@ -99,10 +101,12 @@ async Task<JsonElement> Run(string operation)
 }
 var registration = await Run("register");
 var authentication = await Run("authenticate");
+var restored = await Run("restore");
 PackageInspection.Check(registration.GetProperty("pid").GetInt32() != authentication.GetProperty("pid").GetInt32(), "New process after registration exited");
 PackageInspection.Check(registration.GetProperty("credentialId").GetString() == authentication.GetProperty("credentialId").GetString(), "Original credential restored, not re-registered");
+PackageInspection.Check(registration.GetProperty("credentialId").GetString() == restored.GetProperty("credentialId").GetString(), "Encrypted backup restored the same key in a fresh process");
 Console.WriteLine(JsonSerializer.Serialize(new { package = "PasskeySharp.Storage.Sqlite", version = args[5], sourceCommit = args[2],
     nativeSqliteVersion = nativeVersion,
     framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, productSourcesEmbeddedAndMatchedToGit = sourceFiles,
-    registration, authentication, passed = true }, new JsonSerializerOptions { WriteIndented = true }));
+    registration, authentication, restored, passed = true }, new JsonSerializerOptions { WriteIndented = true }));
 internal sealed record PublicState(byte[] Id, byte[] PublicKey, byte[] UserHandle);

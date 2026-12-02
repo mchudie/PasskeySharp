@@ -1,6 +1,6 @@
 # PasskeySharp
 
-**早期预览，不宣称生产可用。阶段 3 的 0.1.0-preview.2 主包与可选 SQLite 适配器已发布到 NuGet.org；API 与保险库格式仍可能变化。仅使用可丢弃测试凭据。**
+**早期预览，不宣称生产可用。当前源码为阶段 4 / 0.1.0-preview.3 开发版，尚未发布。NuGet.org 上的阶段 3 版本为 0.1.0-preview.2，不包含新增算法与备份 API。API 与保险库格式仍可能变化，仅使用可丢弃测试凭据。**
 
 PasskeySharp 是可以直接嵌入普通 .NET 进程的 WebAuthn 软件认证器 SDK。最低目标 .NET 10；目前实际验证范围为 Windows x64 上的 .NET 10/11。
 
@@ -62,6 +62,8 @@ dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
 
 ## 安全边界
 
+阶段 4 新增 RS256、pure Ed25519、加密备份/原子导入和显式 v1→v2 保险库升级。使用方式见[阶段 4 指南](docs/stage-4-guide.md)，格式与安全取舍见 [ADR 0004](docs/decisions/0004-stage-4-algorithms-backups.md)，C01–C12 对照见[验收记录](docs/validation/phase-4-results.md)，后续修复与完整回归见[最终审阅记录](docs/validation/phase-4-final-review.md)。这些是当前源码能力，不是已发布 preview.2 的能力。
+
 - 未提供 IUserInteraction 时默认拒绝。CallbackUserInteraction 可接入宿主自己的异步交互逻辑；请求暴露完整的 UserVerification 偏好。
 - 必须返回本次 OperationId 和真实 consent/UP/UV。确认点击不等于 UV；required UV 无法满足时拒绝。自动批准只存在于测试。
 - IClientContextProvider 必须从受信宿主/会话获得 Origin。字符串本身不是网站身份证明，不能直接信任任意调用者的 options。低级 SoftwareAuthenticator API 仅供受信 Client 使用。
@@ -71,11 +73,11 @@ dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
 - 锁库/改密使既有授权会话失效；元数据查询不解密私钥。密码验证的重试退避只对当前实例生效，不能代替强密码或阻止离线尝试。整库旧快照回滚、已返回的私钥内存副本和系统转储不在保护保证内。
 - 纯软件进程不能提供硬件不可导出保证，未取得 FIDO 认证。
 
-## 当前支持剖面
+## 当前源码支持剖面（阶段 4 开发版）
 
-ES256/P-256 + SHA-256；none attestation；DER 断言签名；可发现凭据；RP 隔离；allow/exclude；账号选择；同 RP/user handle 原子替换。counter 恒为 0，BE=1/BS=0；这是可备份资格 profile，不表示当前已有备份/同步能力。
+ES256/P-256 + SHA-256、RS256/RSA PKCS#1 v1.5 + SHA-256、pure Ed25519（COSE -8）；none attestation；可发现凭据；RP 隔离；allow/exclude；账号选择；同 RP/user handle 原子替换。counter 恒为 0、BE=1；BS 在新建时为 0，在成功备份/导入后为 1，可由可信宿主在备份不可用时重置。
 
-尚未实现：保险库备份/导入导出、RS256/Ed25519、认证器 REST、Docker、CTAP、浏览器扩展/OS provider。不会自动接管 navigator.credentials。阶段 3 RP 只是独立验证网站，其端点不提供私钥签名服务。
+尚未实现：自动同步、认证器 REST、Docker、CTAP、浏览器扩展/OS provider。不会自动接管 navigator.credentials。演示 RP 是独立验证网站，其端点不提供私钥签名服务。
 
 仅支持普通显式交互、platform、none；跨源/related origins、conditional/silent mediation、roaming attachment、非 none 证明请求及强制未实现扩展明确拒绝。未知可选扩展不生成虚假结果。
 
@@ -94,6 +96,8 @@ Linux、macOS、AOT、trimming、WASM、真实网站浏览器接入尚未实测�
 | tests/PasskeySharp.IntegrationTests | 独立 Fido2 RP、输入与域策略、SDK 使用体验 |
 | tests/PasskeySharp.Storage.Tests | 持久化、秘密检查、故障恢复及独立进程闭环 |
 | tests/PasskeySharp.ProcessHarness | 仅供测试的自动化子进程，不是产品入口 |
+| tests/PasskeySharp.LegacyFixture | 通过已发布 preview.2 创建真实旧库，验证升级兼容性 |
+| eng/python-verifier | 固定版本的第二独立 RP 验证器，只用于测试 |
 | eng/package-consumer | 无 ProjectReference 的实际 NuGet 安装与符号/许可验证 |
 | samples/PasskeySharp.SdkExample | 可选的宿主接入示例 |
 | samples/PasskeySharp.Demo.Client | 本地终端确认与真实密码验证 |
@@ -102,13 +106,14 @@ Linux、macOS、AOT、trimming、WASM、真实网站浏览器接入尚未实测�
 global.json 固定 .NET SDK 11.0.100（允许同 feature band 补丁）。产品库仅目标 net10.0；测试/包消费覆盖 net10.0 与 net11.0，因此执行完整验证需这两代运行时。
 
 ```powershell
+uv sync --locked --project eng/python-verifier --link-mode copy
 dotnet restore PasskeySharp.slnx --locked-mode
 dotnet build PasskeySharp.slnx -c Release --no-restore
-dotnet test PasskeySharp.slnx -c Release --no-build --no-restore
+dotnet test PasskeySharp.slnx -c Release --no-build --no-restore -p:TestTfmsInParallel=false
 # 已提交、干净工作区：构建、测试、打包和独立包消费；不会上传或 push
 pwsh -File eng/pack-preview.ps1
 # 指定版本，仍然只构建和验证
-pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.2
+pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.3
 ```
 
 SourceLink 绑定实际 Git 提交；主包 PDB 和符号包都嵌入产品源码。GitHub Actions 从 `main` 的对应提交构建发布包。本地打包要求干净的已提交工作区，在线下载源码还要求该提交已推送；内嵌源码也可用于离线调试。包验证检查源码和提交映射，不宣称已经测试远程源码下载。

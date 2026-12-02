@@ -12,7 +12,7 @@
     <RepositoryUrl>https://github.com/mchudie/PasskeySharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageReleaseNotes>Early preview with unstable APIs and vault format. Only Windows x64 on .NET 10/11 has been exercised. No backup, migration or recovery guarantees. Not production-ready.</PackageReleaseNotes>
+    <PackageReleaseNotes>Early preview with unstable APIs and vault format. Adds encrypted backups, atomic import and explicit v1-to-v2 vault upgrade. Only Windows x64 on .NET 10/11 has been exercised. No password recovery or whole-vault rollback protection. Not production-ready.</PackageReleaseNotes>
     <DebugType>portable</DebugType>
     <EmbedAllSources>true</EmbedAllSources>
     <IncludeSymbols>true</IncludeSymbols>

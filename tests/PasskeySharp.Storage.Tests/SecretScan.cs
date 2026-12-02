@@ -12,8 +12,7 @@ internal sealed class SecretScan : IDisposable
 
     internal SecretScan(VaultFixture fixture)
     {
-        _markers.Add(Encoding.UTF8.GetBytes(fixture.Password));
-        _markers.Add(Encoding.Unicode.GetBytes(fixture.Password));
+        AddPassword(fixture.Password);
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         { DataSource = fixture.Path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
         connection.Open();
@@ -33,13 +32,32 @@ internal sealed class SecretScan : IDisposable
                 _markers.Add(key);
                 using (var cipher = new AesGcm(dataKey, 16))
                     cipher.Decrypt(secret.AsSpan(1, 12), secret.AsSpan(29), secret.AsSpan(13, 16), key, aad);
-                using (var ecdsa = ECDsa.Create()) { ecdsa.ImportPkcs8PrivateKey(key, out var read); Assert.Equal(key.Length, read); }
+                using var validated = PasskeySharp.Core.CredentialSource.FromProtectedStorage(new(metadata, secret), dataKey,
+                    [.. "PasskeySharp.Sqlite.Record.v1\0"u8, .. header.VaultId, .. id]);
+                if (validated.Info.Algorithm == -8) _markers.Add(key[^32..]);
+                else if (validated.Info.Algorithm == -7)
+                {
+                    using var ec = ECDsa.Create(); ec.ImportPkcs8PrivateKey(key, out _);
+                    _markers.Add(ec.ExportParameters(true).D!);
+                }
+                else if (validated.Info.Algorithm == -257)
+                {
+                    using var rsa = RSA.Create(); rsa.ImportPkcs8PrivateKey(key, out _);
+                    var parameters = rsa.ExportParameters(true);
+                    _markers.AddRange([parameters.D!, parameters.P!, parameters.Q!, parameters.DP!, parameters.DQ!, parameters.InverseQ!]);
+                }
                 _markers.Add(Encoding.ASCII.GetBytes(Convert.ToBase64String(key)));
                 _markers.Add(Encoding.ASCII.GetBytes(System.Buffers.Text.Base64Url.EncodeToString(key)));
             }
         }
         catch { Dispose(); throw; }
         finally { CryptographicOperations.ZeroMemory(dataKey); }
+    }
+
+    internal void AddPassword(char[] password)
+    {
+        _markers.Add(Encoding.UTF8.GetBytes(password));
+        _markers.Add(Encoding.Unicode.GetBytes(password));
     }
 
     internal async Task CheckDirectory(string path, CancellationToken token)

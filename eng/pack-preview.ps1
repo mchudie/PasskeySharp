@@ -3,7 +3,7 @@ param(
     [string]$Version = ''
 )
 $ErrorActionPreference = 'Stop'
-Get-Command dotnet, git | Out-Null
+Get-Command dotnet, git, uv | Out-Null
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $repoRoot
 if (-not $Version) {
@@ -47,6 +47,8 @@ New-Item -ItemType Directory -Force -Path $verificationRoot | Out-Null
 $env:VSTEST_ARTIFACTS_DIRECTORY = Join-Path $repoRoot 'artifacts/vstest'
 New-Item -ItemType Directory -Force -Path $env:VSTEST_ARTIFACTS_DIRECTORY | Out-Null
 
+& uv sync --locked --project (Join-Path $repoRoot 'eng/python-verifier') --link-mode copy
+if ($LASTEXITCODE -ne 0) { throw 'Independent Python verifier environment setup failed.' }
 Invoke-CheckedDotnet -Arguments @('restore', 'PasskeySharp.slnx', '--locked-mode', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('build', 'PasskeySharp.slnx', '-c', 'Release', '--no-restore', '-p:ContinuousIntegrationBuild=true', $versionProperty)
 Invoke-CheckedDotnet -Arguments @('test', 'PasskeySharp.slnx', '-c', 'Release', '--no-build', '--no-restore', '-p:TestTfmsInParallel=false', $versionProperty)

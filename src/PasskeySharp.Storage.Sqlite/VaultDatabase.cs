@@ -8,7 +8,7 @@ internal sealed class VaultDatabase(string path, SqliteVaultOptions options)
     internal const string Schema = """
         CREATE TABLE vault_header (id INTEGER PRIMARY KEY CHECK(id=1), header BLOB NOT NULL);
         CREATE TABLE credentials (record_id BLOB PRIMARY KEY NOT NULL, metadata BLOB NOT NULL, secret BLOB NOT NULL);
-        PRAGMA user_version=1;
+        PRAGMA user_version=2;
         """;
 
     internal SqliteConnection Connect()
@@ -57,7 +57,7 @@ internal sealed class VaultDatabase(string path, SqliteVaultOptions options)
         while (reader.Read())
         {
             if (result.Count == MaximumRecords || reader.GetInt64(2) != 32 || reader.GetInt64(3) is < 29 or > 4125
-                || reader.GetInt64(4) is < 29 or > 1053 || reader.GetString(5) != "blob" || reader.GetString(6) != "blob" || reader.GetString(7) != "blob")
+                || reader.GetInt64(4) is < 29 or > 4125 || reader.GetString(5) != "blob" || reader.GetString(6) != "blob" || reader.GetString(7) != "blob")
                 throw VaultHeader.Invalid();
             result.Add(((byte[])reader.GetValue(0), (byte[])reader.GetValue(1)));
         }

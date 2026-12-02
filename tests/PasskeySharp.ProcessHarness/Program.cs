@@ -13,6 +13,32 @@ var password = passwordText.ToCharArray();
 passwordText = "";
 try
 {
+    if (args[0] is "backup-register" or "backup-authenticate")
+    {
+        var backupPassword = (await Console.In.ReadLineAsync(token) ?? throw new InvalidOperationException("Backup test password missing.")).ToCharArray();
+        try
+        {
+            var optionsJson = await Console.In.ReadLineAsync(token) ?? throw new InvalidOperationException("Options missing.");
+            await using var isolated = await SqliteCredentialStore.CreateAsync(args[1], password, cancellationToken: token);
+            var testConsent = new CallbackUserInteraction((request, _) => ValueTask.FromResult(new UserInteractionResult(request.OperationId, true, true, false)));
+            var testInteraction = new VaultUserInteraction(isolated, testConsent, (_, _) => ValueTask.FromResult<char[]?>((char[])password.Clone()));
+            var isolatedClient = new PasskeyClient(isolated, new FixedClientContextProvider("https://login.example.com"), testInteraction);
+            string json;
+            if (args[0] == "backup-register")
+            {
+                json = (await isolatedClient.RegisterAsync(optionsJson, token)).ToJson();
+                await isolated.ExportBackupAsync(args[2], password, backupPassword, token);
+            }
+            else
+            {
+                await isolated.ImportBackupAsync(args[2], password, backupPassword, token);
+                json = (await isolatedClient.AuthenticateAsync(optionsJson, token)).ToJson();
+            }
+            Console.WriteLine(JsonSerializer.Serialize(new { response = JsonSerializer.Deserialize<JsonElement>(json), pid = Environment.ProcessId }));
+            return 0;
+        }
+        finally { Array.Clear(backupPassword); }
+    }
     await using var vault = await SqliteCredentialStore.OpenAsync(args[1], cancellationToken: token);
     await vault.UnlockAsync(password, token);
     var presence = new CallbackUserInteraction((request, ct) =>

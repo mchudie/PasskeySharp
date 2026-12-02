@@ -1,7 +1,7 @@
 namespace PasskeySharp.Core;
 
 /// <summary>
-/// In-process ES256 authenticator. The host/client is trusted to provide an authentic clientDataHash and context.
+/// In-process software authenticator. The host/client is trusted to provide an authentic clientDataHash and context.
 /// No HTTP, browser, database, OS authenticator or private-key export is involved.
 /// </summary>
 public sealed class SoftwareAuthenticator
@@ -16,15 +16,16 @@ public sealed class SoftwareAuthenticator
         _interaction = interaction ?? DenyUserInteraction.Instance;
     }
 
-    /// <summary>Creates and saves an ES256 credential after consent. No successful response is returned before save completes.</summary>
+    /// <summary>Creates and saves a supported credential after consent. No successful response is returned before save completes.</summary>
     public async Task<RegistrationResult> MakeCredentialAsync(MakeCredentialRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         using var operation = new StoreOperation(_store, cancellationToken);
         cancellationToken = operation.Token;
-        if (!request.Algorithms.Contains(-7))
-            throw new PasskeyException(PasskeyError.UnsupportedAlgorithm, "No offered algorithm is supported (ES256 only).");
+        var algorithm = request.Algorithms.FirstOrDefault(PasskeyAlgorithms.IsSupported);
+        if (!PasskeyAlgorithms.IsSupported(algorithm))
+            throw new PasskeyException(PasskeyError.UnsupportedAlgorithm, "No offered algorithm is supported.");
 
         var existing = await FindScopedAsync(operation.Store, request.RpId, cancellationToken).ConfigureAwait(false);
         var excluded = existing.Any(c => request.ExcludeCredentialIds.Contains(c.Id));
@@ -37,9 +38,9 @@ public sealed class SoftwareAuthenticator
             throw new PasskeyException(PasskeyError.CredentialExcluded, "A credential is excluded.");
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var source = CredentialSource.Generate(request.RpId, request.User);
+        using var source = CredentialSource.Generate(request.RpId, request.User, algorithm: algorithm);
         var data = AuthenticatorEncoding.AuthenticatorData(request.RpId, authorization.UserVerified, source.Info.Id, source.CosePublicKey);
-        var result = new RegistrationResult(source.Info.Id, AuthenticatorEncoding.NoneAttestation(data), data, source.PublicKeySpki);
+        var result = new RegistrationResult(source.Info.Id, AuthenticatorEncoding.NoneAttestation(data), data, source.PublicKeySpki, algorithm);
         cancellationToken.ThrowIfCancellationRequested();
         // Save copies the source and atomically rechecks excludes against concurrent registrations.
         await operation.Store.SaveAsync(source, request.ExcludeCredentialIds, cancellationToken).ConfigureAwait(false);
@@ -75,7 +76,7 @@ public sealed class SoftwareAuthenticator
             || (request.AllowCredentialIds.Count == 0 && !source.Info.Discoverable))
             throw new PasskeyException(PasskeyError.CredentialChanged, "Credential changed during authorization.");
 
-        var data = AuthenticatorEncoding.AuthenticatorData(request.RpId, authorization.UserVerified);
+        var data = AuthenticatorEncoding.AuthenticatorData(request.RpId, authorization.UserVerified, backedUp: source.Info.BackupState);
         var message = new byte[data.Length + 32];
         data.CopyTo(message, 0);
         request.ClientDataHash.CopyTo(message, data.Length);
@@ -107,6 +108,7 @@ public sealed class SoftwareAuthenticator
 
     private static bool SameCredential(CredentialInfo left, CredentialInfo right)
         => left.Id == right.Id && left.RpId == right.RpId && left.Discoverable == right.Discoverable
+            && left.Algorithm == right.Algorithm && left.BackupEligible == right.BackupEligible && left.BackupState == right.BackupState
             && left.User.Name == right.User.Name && left.User.DisplayName == right.User.DisplayName
             && left.User.UserHandle.AsSpan().SequenceEqual(right.User.UserHandle);
 }

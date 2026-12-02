@@ -22,13 +22,35 @@ internal static class AuthenticatorEncoding
         return writer.Encode();
     }
 
-    internal static byte[] AuthenticatorData(string rpId, bool verified, string? credentialId = null, byte[]? publicKey = null)
+    internal static byte[] EncodeRsaPublicKey(RSAParameters key)
+    {
+        var writer = new CborWriter(CborConformanceMode.Ctap2Canonical);
+        writer.WriteStartMap(4);
+        writer.WriteInt32(1); writer.WriteInt32(3); // RSA
+        writer.WriteInt32(3); writer.WriteInt32(PasskeyAlgorithms.Rs256);
+        writer.WriteInt32(-1); writer.WriteByteString(key.Modulus!);
+        writer.WriteInt32(-2); writer.WriteByteString(key.Exponent!);
+        writer.WriteEndMap(); return writer.Encode();
+    }
+
+    internal static byte[] EncodeEdPublicKey(byte[] key)
+    {
+        var writer = new CborWriter(CborConformanceMode.Ctap2Canonical);
+        writer.WriteStartMap(4);
+        writer.WriteInt32(1); writer.WriteInt32(1); // OKP
+        writer.WriteInt32(3); writer.WriteInt32(PasskeyAlgorithms.Ed25519);
+        writer.WriteInt32(-1); writer.WriteInt32(6); // Ed25519
+        writer.WriteInt32(-2); writer.WriteByteString(key);
+        writer.WriteEndMap(); return writer.Encode();
+    }
+
+    internal static byte[] AuthenticatorData(string rpId, bool verified, string? credentialId = null, byte[]? publicKey = null, bool backedUp = false)
     {
         var id = credentialId is null ? [] : Validation.CredentialId(credentialId);
         var data = new byte[37 + (credentialId is null ? 0 : 18 + id.Length + publicKey!.Length)];
         SHA256.HashData(Encoding.UTF8.GetBytes(rpId)).CopyTo(data, 0);
-        data[32] = (byte)(0x01 | 0x08 | (verified ? 0x04 : 0) | (credentialId is null ? 0 : 0x40));
-        // counter = 0, AAGUID = 16 zero bytes; BE = 1, BS = 0. No ED flag or attestation signature.
+        data[32] = (byte)(0x01 | 0x08 | (verified ? 0x04 : 0) | (backedUp ? 0x10 : 0) | (credentialId is null ? 0 : 0x40));
+        // counter = 0, AAGUID = 16 zero bytes; BE = 1. No ED flag or attestation signature.
         if (credentialId is not null)
         {
             BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(53, 2), checked((ushort)id.Length));

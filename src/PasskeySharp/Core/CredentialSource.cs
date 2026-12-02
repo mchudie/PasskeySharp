@@ -28,13 +28,11 @@ public sealed class CredentialSource : IDisposable
     /// <summary>Immutable public metadata; accessing it never exports private key material.</summary>
     public CredentialInfo Info { get; }
 
-    internal static CredentialSource Generate(string rpId, PasskeyUser user, bool discoverable = true)
+    internal static CredentialSource Generate(string rpId, PasskeyUser user, bool discoverable = true, int algorithm = PasskeyAlgorithms.Es256)
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var publicKey = AuthenticatorEncoding.EncodePublicKey(key.ExportParameters(false));
-        var info = new CredentialInfo(Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)), rpId, user, discoverable);
-        var publicKeySpki = key.ExportSubjectPublicKeyInfo();
-        return new CredentialSource(info, key.ExportPkcs8PrivateKey(), publicKey, publicKeySpki);
+        var info = new CredentialInfo(Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)), rpId, user, discoverable, algorithm, false);
+        var material = CredentialCryptography.Generate(algorithm);
+        return new CredentialSource(info, material.PrivateKey, material.Cose, material.Spki);
     }
 
     /// <summary>Creates an independently owned copy for a trusted store. The caller must dispose the result.</summary>
@@ -49,6 +47,20 @@ public sealed class CredentialSource : IDisposable
 
     internal byte[] CosePublicKey => (byte[])_cosePublicKey.Clone();
     internal byte[] PublicKeySpki => (byte[])_publicKeySpki.Clone();
+
+    /// <summary>Returns only the public SubjectPublicKeyInfo, useful to trusted stores when checking import identity.</summary>
+    public byte[] ExportSubjectPublicKeyInfo() => (byte[])_publicKeySpki.Clone();
+
+    /// <summary>Copies this source with updated backup state. Only trusted management code that knows the backup outcome should use this.</summary>
+    public CredentialSource WithBackupState(bool backedUp)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_privateKey is null, this);
+            var info = new CredentialInfo(Info.Id, Info.RpId, Info.User, Info.Discoverable, Info.Algorithm, backedUp);
+            return new CredentialSource(info, (byte[])_privateKey.Clone(), (byte[])_cosePublicKey.Clone(), (byte[])_publicKeySpki.Clone(), _acquireUsageLease);
+        }
+    }
 
     /// <summary>Encrypts metadata and the private key separately for a trusted store using AES-256-GCM.</summary>
     /// <remarks>The nonempty context must bind the vault and record identity. No plaintext private key is returned.</remarks>
@@ -89,15 +101,11 @@ public sealed class CredentialSource : IDisposable
         ArgumentNullException.ThrowIfNull(credential);
         var metadata = credential.Metadata;
         var info = ReadProtectedMetadata(metadata, protectionKey, context);
-        var keyBytes = CredentialProtection.Decrypt(credential.Secret, protectionKey, context, "private-key", 1024, SHA256.HashData(metadata));
+        var keyBytes = CredentialProtection.Decrypt(credential.Secret, protectionKey, context, "private-key", 4096, SHA256.HashData(metadata));
         try
         {
-            using var key = ECDsa.Create();
-            key.ImportPkcs8PrivateKey(keyBytes, out var read);
-            var parameters = key.ExportParameters(false);
-            if (read != keyBytes.Length || parameters.Curve.Oid.Value != "1.2.840.10045.3.1.7")
-                throw CredentialProtection.Invalid();
-            var result = new CredentialSource(info, keyBytes, AuthenticatorEncoding.EncodePublicKey(parameters), key.ExportSubjectPublicKeyInfo(), acquireUsageLease);
+            var material = CredentialCryptography.ValidateAndEncode(info.Algorithm, keyBytes);
+            var result = new CredentialSource(info, keyBytes, material.Cose, material.Spki, acquireUsageLease);
             keyBytes = []; // Ownership transferred; only the returned source may clear this buffer now.
             return result;
         }
@@ -113,11 +121,7 @@ public sealed class CredentialSource : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_privateKey is null, this);
-            using var key = ECDsa.Create();
-            key.ImportPkcs8PrivateKey(_privateKey, out var bytesRead);
-            if (bytesRead != _privateKey.Length)
-                throw new PasskeyException(PasskeyError.InvalidCredential, "Invalid private key.");
-            return key.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+            return CredentialCryptography.Sign(Info.Algorithm, _privateKey, data);
         }
     }
 

@@ -21,6 +21,8 @@ try
     var sourceFiles = PackageInspection.Verify(args[0], args[1], args[2], args[3], args[4], args[5]);
     using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
     var token = cancellation.Token;
+    foreach (var algorithm in new[] { -7, -257, -8 })
+    {
     var rp = new Fido2(new Fido2Configuration
     {
         RPID = "example.com",
@@ -34,6 +36,9 @@ try
         AttestationPreference = AttestationConveyancePreference.None,
         AuthenticatorSelection = new AuthenticatorSelection { ResidentKey = ResidentKeyRequirement.Required, UserVerification = RpVerification.Required }
     });
+    var offered = JsonNode.Parse(options.ToJson())!;
+    offered["pubKeyCredParams"] = new JsonArray(new JsonObject { ["type"] = "public-key", ["alg"] = algorithm });
+    options = JsonSerializer.Deserialize<CredentialCreateOptions>(offered.ToJsonString())!;
     using var store = new InMemoryCredentialStore();
     var context = new FixedClientContextProvider("https://login.example.com");
     var deniedClient = new PasskeyClient(store, context);
@@ -53,9 +58,10 @@ try
     });
     var client = new PasskeyClient(store, context, simulation);
     var response = await client.RegisterAsync(options.ToJson(), token);
-    PackageInspection.Check(response.Response.PublicKeyAlgorithm == -7, "ES256 Level 3 registration result");
-    using (var publicKey = ECDsa.Create())
+    PackageInspection.Check(response.Response.PublicKeyAlgorithm == algorithm, "Negotiated Level 3 registration result");
+    if (algorithm == -7)
     {
+        using var publicKey = ECDsa.Create();
         var spki = Base64Url.DecodeFromChars(response.Response.PublicKey);
         publicKey.ImportSubjectPublicKeyInfo(spki, out var read);
         PackageInspection.Check(read == spki.Length, "SPKI public key");
@@ -103,6 +109,7 @@ try
         }
         catch (Fido2VerificationException) { }
     }
+    }
 
     Console.WriteLine(JsonSerializer.Serialize(new
     {
@@ -115,6 +122,7 @@ try
         sdkAssembly = typeof(PasskeyClient).Assembly.GetName().Name,
         informationalVersion = typeof(PasskeyClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion,
         productSourcesEmbeddedAndMatchedToGit = sourceFiles,
+        algorithms = new[] { -7, -257, -8 },
         sourceLinkRemoteFetch = "Not verified: embedded source and commit mapping are validated offline; remote retrieval is not exercised.",
         checks = new[] { "real PackageReference and isolated cache", "single implementation assembly", "licenses/readme/XML docs",
             "matching portable PDB and symbols", "SourceLink commit mapping and embedded source hashes",

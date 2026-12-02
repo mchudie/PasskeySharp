@@ -54,14 +54,21 @@ public sealed class CredentialInfo
 {
     /// <summary>Describes a credential for a trusted store; this does not create a key.</summary>
     public CredentialInfo(string id, string rpId, PasskeyUser user, bool discoverable = true)
+        : this(id, rpId, user, discoverable, PasskeyAlgorithms.Es256, false) { }
+
+    /// <summary>Describes an existing supported credential, including its immutable algorithm and current backup state.</summary>
+    public CredentialInfo(string id, string rpId, PasskeyUser user, bool discoverable, int algorithm, bool backupState)
     {
         Validation.CredentialId(id);
         Validation.RpId(rpId);
         ArgumentNullException.ThrowIfNull(user);
+        if (!PasskeyAlgorithms.IsSupported(algorithm)) throw new PasskeyException(PasskeyError.UnsupportedAlgorithm, "Unsupported credential algorithm.");
         Id = id;
         RpId = rpId;
         User = user;
         Discoverable = discoverable;
+        Algorithm = algorithm;
+        BackupState = backupState;
     }
 
     /// <summary>The canonical unpadded base64url credential identifier.</summary>
@@ -72,12 +79,12 @@ public sealed class CredentialInfo
     public PasskeyUser User { get; }
     /// <summary>Whether the credential may be selected without an allow list.</summary>
     public bool Discoverable { get; }
-    /// <summary>The negotiated COSE algorithm; this preview supports ES256 (-7).</summary>
-    public int Algorithm => -7;
+    /// <summary>The immutable negotiated COSE algorithm.</summary>
+    public int Algorithm { get; }
     /// <summary>The software credential's fixed backup-eligible policy; not a claim that a backup exists.</summary>
     public bool BackupEligible => true;
-    /// <summary>False in this preview, which implements no backup or synchronization.</summary>
-    public bool BackupState => false;
+    /// <summary>Whether the managing store has recorded a completed backup or restoration.</summary>
+    public bool BackupState { get; }
 }
 
 /// <summary>The operation shown to a trusted interaction provider. Candidates contain no private keys.</summary>

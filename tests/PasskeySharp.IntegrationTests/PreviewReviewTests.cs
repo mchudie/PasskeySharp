@@ -16,7 +16,9 @@ public sealed class PreviewReviewTests
         using var store = new InMemoryCredentialStore();
         var client = new PasskeyClient(store, new FixedClientContextProvider("https://login.example.com"), new SimulatedUser());
         var rp = new RelyingPartyFixture();
-        var options = rp.CreationOptions();
+        var requestJson = JsonNode.Parse(rp.CreationOptions().ToJson())!;
+        requestJson["pubKeyCredParams"] = new JsonArray(new JsonObject { ["type"] = "public-key", ["alg"] = -7 });
+        var options = JsonSerializer.Deserialize<Fido2NetLib.CredentialCreateOptions>(requestJson.ToJsonString())!;
         var registration = await client.RegisterAsync(options.ToJson(), Token);
         await rp.VerifyRegistration(options, registration.ToJson());
         using var json = JsonDocument.Parse(registration.ToJson());

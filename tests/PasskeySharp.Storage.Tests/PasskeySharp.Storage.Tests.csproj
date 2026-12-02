@@ -8,6 +8,7 @@
     <ProjectReference Include="../../src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
     <ProjectReference Include="../../samples/PasskeySharp.Demo.RelyingParty/PasskeySharp.Demo.RelyingParty.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../PasskeySharp.ProcessHarness/PasskeySharp.ProcessHarness.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../PasskeySharp.LegacyFixture/PasskeySharp.LegacyFixture.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <Compile Include="../PasskeySharp.ProcessHarness/DemoHttp.cs" Link="TestSupport/DemoHttp.cs" />
     <Compile Include="../../samples/PasskeySharp.SdkExample/ConsoleConsent.cs" Link="TestSupport/ConsoleConsent.cs" />
     <PackageReference Include="Fido2" />

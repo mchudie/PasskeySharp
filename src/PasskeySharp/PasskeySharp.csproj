@@ -6,7 +6,7 @@
     <IsPackable>true</IsPackable>
     <PackageId>PasskeySharp</PackageId>
     <Title>PasskeySharp</Title>
-    <Description>Early-preview, in-process C# WebAuthn software authenticator SDK. ES256, standard registration and authentication JSON, trusted host authorization, and pluggable credential storage. The default store is in-memory. Not production-ready; no browser integration.</Description>
+    <Description>Early-preview, in-process C# WebAuthn software authenticator SDK. ES256, RS256, pure Ed25519, standard registration/authentication JSON, trusted host authorization and pluggable storage. Not production-ready; no browser integration.</Description>
     <PackageTags>passkey;webauthn;fido2;authenticator;es256;dotnet</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT AND MPL-2.0</PackageLicenseExpression>
@@ -14,7 +14,7 @@
     <RepositoryUrl>https://github.com/mchudie/PasskeySharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageReleaseNotes>Early preview with unstable APIs. Only Windows x64 on .NET 10/11 has been exercised. Adds encrypted storage envelopes and session invalidation for trusted adapters; the default store remains in-memory. The repository SQLite adapter is not included in this package. Not production-ready.</PackageReleaseNotes>
+    <PackageReleaseNotes>Early preview with unstable APIs. Adds RS256 and pure Ed25519 alongside ES256, versioned protected credentials and backup-state handling. The optional SQLite adapter provides encrypted backup/import. Windows x64 on .NET 10/11 is the tested runtime scope. Not production-ready.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <DebugType>portable</DebugType>
     <EmbedAllSources>true</EmbedAllSources>
@@ -24,6 +24,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Formats.Cbor" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="Nager.PublicSuffix" />
     <EmbeddedResource Include="WebAuthn/Data/public_suffix_list.dat" LogicalName="PasskeySharp.WebAuthn.Data.public_suffix_list.dat" />
     <None Include="../../docs/nuget/README.md" Pack="true" PackagePath="README.md" />

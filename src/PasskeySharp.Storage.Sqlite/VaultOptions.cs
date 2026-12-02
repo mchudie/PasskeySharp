@@ -51,7 +51,13 @@ public enum VaultError
     /// <summary>The file, header or encrypted record is invalid.</summary>
     InvalidFormat,
     /// <summary>A password retry must wait for the local backoff.</summary>
-    RateLimited
+    RateLimited,
+    /// <summary>An older vault must be explicitly upgraded before a new-format mutation.</summary>
+    UpgradeRequired,
+    /// <summary>An import conflicts with a different existing credential or account binding.</summary>
+    BackupConflict,
+    /// <summary>A complete backup file was published, but recording backup state failed. Do not overwrite the file.</summary>
+    BackupStateNotRecorded
 }
 
 /// <summary>A controlled vault error. Messages do not include passwords or key material.</summary>

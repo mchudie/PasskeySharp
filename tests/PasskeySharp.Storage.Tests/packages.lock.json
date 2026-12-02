@@ -337,6 +337,7 @@
       "passkeysharp": {
         "type": "Project",
         "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )",
           "Nager.PublicSuffix": "[3.8.0, )",
           "System.Formats.Cbor": "[10.0.15, )"
         }
@@ -346,7 +347,7 @@
         "dependencies": {
           "BouncyCastle.Cryptography": "[2.7.0, )",
           "Microsoft.Data.Sqlite": "[10.0.15, )",
-          "PasskeySharp": "[0.1.0-preview.2, )",
+          "PasskeySharp": "[0.1.0-preview.3, )",
           "SQLite": "[3.54.1, )",
           "SQLitePCLRaw.bundle_e_sqlite3": "[3.0.5, )"
         }
@@ -672,6 +673,7 @@
       "passkeysharp": {
         "type": "Project",
         "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )",
           "Nager.PublicSuffix": "[3.8.0, )",
           "System.Formats.Cbor": "[10.0.15, )"
         }
@@ -681,7 +683,7 @@
         "dependencies": {
           "BouncyCastle.Cryptography": "[2.7.0, )",
           "Microsoft.Data.Sqlite": "[10.0.15, )",
-          "PasskeySharp": "[0.1.0-preview.2, )",
+          "PasskeySharp": "[0.1.0-preview.3, )",
           "SQLite": "[3.54.1, )",
           "SQLitePCLRaw.bundle_e_sqlite3": "[3.0.5, )"
         }

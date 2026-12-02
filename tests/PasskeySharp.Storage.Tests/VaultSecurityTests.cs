@@ -43,7 +43,7 @@ public sealed class VaultSecurityTests
             privateKey = new byte[secret.Length - 29];
             using (var cipher = new AesGcm(dataKey, 16))
                 cipher.Decrypt(secret.AsSpan(1, 12), secret.AsSpan(29), secret.AsSpan(13, 16), privateKey, aad);
-            using (var key = ECDsa.Create()) { key.ImportPkcs8PrivateKey(privateKey, out var read); Assert.Equal(privateKey.Length, read); }
+            using var validated = CredentialSource.FromProtectedStorage(new(metadata, secret), dataKey, context);
             reader.Close();
             var passwordBytes = Encoding.UTF8.GetBytes(f.Password);
             var base64Key = Encoding.ASCII.GetBytes(Convert.ToBase64String(privateKey));
@@ -115,7 +115,7 @@ public sealed class VaultSecurityTests
             var header = VaultDatabase.ReadHeader(connection).Bytes;
             if (change == "salt") header[44] ^= 1;
             if (change == "kdf") BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(24, 4), int.MaxValue);
-            if (change == "version") header[7] = 2;
+            if (change == "version") header[7] = 99;
             using var command = connection.CreateCommand();
             command.CommandText = "UPDATE vault_header SET header=$header WHERE id=1;";
             command.Parameters.AddWithValue("$header", header); command.ExecuteNonQuery();

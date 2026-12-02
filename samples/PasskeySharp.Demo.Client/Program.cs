@@ -9,11 +9,12 @@ using PasskeySharp.WebAuthn;
 if (args is ["--help"])
 {
     Console.WriteLine("init <vault-file> | respond <vault-file> <trusted-https-origin> | change-password <vault-file>");
+    Console.WriteLine("export <vault-file> <backup-file> | import <vault-file> <backup-file> | upgrade <vault-file> | forget-backups <vault-file>");
     Console.WriteLine("Interactive only. Passwords are local, masked, and never accepted in command-line arguments.");
     Console.WriteLine("respond: register/authenticate, paste options, confirm and verify locally, then paste response into the RP page.");
     return 0;
 }
-if (Console.IsInputRedirected || args.Length < 2 || args[0] is not ("init" or "respond" or "change-password"))
+if (Console.IsInputRedirected || args.Length < 2 || args[0] is not ("init" or "respond" or "change-password" or "export" or "import" or "upgrade" or "forget-backups"))
 {
     Console.Error.WriteLine("Use an interactive terminal; see --help.");
     return 2;
@@ -41,6 +42,46 @@ try
     }
     await using var vault = await SqliteCredentialStore.OpenAsync(args[1], cancellationToken: token);
     await vault.UnlockAsync(password, token);
+    if (args[0] is "upgrade" or "forget-backups" or "export" or "import")
+    {
+        if (args[0] is "export" or "import" && args.Length != 3) throw new ArgumentException("A backup file path is required.");
+        using var confirmationInput = new CancellableConsoleReader();
+        Console.Error.WriteLine(args[0] switch
+        {
+            "upgrade" => "Upgrade this vault to v2? Older SDKs will no longer open it; keep a closed-vault file-system backup first.",
+            "forget-backups" => "Mark backups unavailable? This does not delete or revoke any external copy.",
+            "export" => "Export encrypted private credentials to " + System.Text.Json.JsonSerializer.Serialize(args[2]) + "?",
+            _ => "Import encrypted private credentials from " + System.Text.Json.JsonSerializer.Serialize(args[2]) + "? Conflicting credentials will be rejected."
+        });
+        Console.Error.WriteLine("Type yes to authorize:");
+        if (await confirmationInput.ReadLineAsync(token) != "yes") return 1;
+        if (args[0] == "upgrade") { await vault.UpgradeAsync(password, token); Console.WriteLine("Vault format upgraded."); return 0; }
+        if (args[0] == "forget-backups") { await vault.MarkBackupsUnavailableAsync(password, token); Console.WriteLine("Backup state updated."); return 0; }
+        var backupPassword = await SecretConsole.ReadAsync("Backup password (local only): ", token);
+        try
+        {
+            if (backupPassword is null) return 1;
+            if (args[0] == "export")
+            {
+                var confirm = await SecretConsole.ReadAsync("Repeat backup password: ", token);
+                try
+                {
+                    if (confirm is null || !CryptographicOperations.FixedTimeEquals(MemoryMarshal.AsBytes(backupPassword.AsSpan()), MemoryMarshal.AsBytes(confirm.AsSpan())))
+                        throw new InvalidOperationException("Passwords do not match.");
+                }
+                finally { if (confirm is not null) Array.Clear(confirm); }
+                var count = await vault.ExportBackupAsync(args[2], password, backupPassword, token);
+                Console.WriteLine($"Exported {count} credentials.");
+            }
+            else
+            {
+                var result = await vault.ImportBackupAsync(args[2], password, backupPassword, token);
+                Console.WriteLine($"Imported {result.Imported}; already present {result.AlreadyPresent}.");
+            }
+        }
+        finally { if (backupPassword is not null) Array.Clear(backupPassword); }
+        return 0;
+    }
     if (args[0] == "change-password")
     {
         var next = await SecretConsole.ReadAsync("New password: ", token);
@@ -88,6 +129,11 @@ try
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { Console.Error.WriteLine("Operation cancelled, expired, or vault locked."); }
     }
     return 0;
+}
+catch (Microsoft.Data.Sqlite.SqliteException error)
+{
+    Console.Error.WriteLine($"SQLite storage operation failed ({error.SqliteErrorCode}/{error.SqliteExtendedErrorCode}).");
+    return 1;
 }
 catch (Exception error) when (error is VaultException or IOException or ArgumentException or InvalidOperationException or OperationCanceledException)
 {

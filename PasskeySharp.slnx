@@ -9,6 +9,7 @@
     <Project Path="src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PasskeySharp.LegacyFixture/PasskeySharp.LegacyFixture.csproj" />
     <Project Path="tests/PasskeySharp.ProcessHarness/PasskeySharp.ProcessHarness.csproj" />
     <Project Path="tests/PasskeySharp.Core.Tests/PasskeySharp.Core.Tests.csproj" />
     <Project Path="tests/PasskeySharp.Storage.Tests/PasskeySharp.Storage.Tests.csproj" />

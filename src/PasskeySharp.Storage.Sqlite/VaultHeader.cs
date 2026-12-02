@@ -10,6 +10,7 @@ internal sealed class VaultHeader
 {
     internal const int Length = 120;
     internal byte[] Bytes { get; }
+    internal int FormatVersion => BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(4, 4));
     internal byte[] VaultId => Bytes[8..24];
     internal long Generation => BinaryPrimitives.ReadInt64BigEndian(Bytes.AsSpan(36, 8));
     internal VaultKdfParameters Kdf => new()
@@ -22,7 +23,7 @@ internal sealed class VaultHeader
     internal VaultHeader(byte[] bytes)
     {
         if (bytes.Length != Length || !bytes.AsSpan(0, 4).SequenceEqual("PKSV"u8)
-            || BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(4, 4)) != 1
+            || BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(4, 4)) is not (1 or 2)
             || BinaryPrimitives.ReadInt64BigEndian(bytes.AsSpan(36, 8)) < 1)
             throw Invalid();
         Bytes = (byte[])bytes.Clone();
@@ -30,13 +31,14 @@ internal sealed class VaultHeader
     }
 
     internal static VaultHeader Wrap(ReadOnlySpan<byte> key, ReadOnlySpan<char> password, VaultKdfParameters parameters,
-        byte[]? vaultId = null, long generation = 1)
+        byte[]? vaultId = null, long generation = 1, int formatVersion = 2)
     {
+        if (formatVersion is not (1 or 2)) throw Invalid();
         parameters.Validate();
         ValidatePassword(password, creating: true);
         var bytes = new byte[Length];
         "PKSV"u8.CopyTo(bytes);
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(4), 1);
+        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(4), formatVersion);
         (vaultId ?? RandomNumberGenerator.GetBytes(16)).CopyTo(bytes, 8);
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(24), parameters.MemoryKiB);
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(28), parameters.Iterations);

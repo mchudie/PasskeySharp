@@ -175,7 +175,7 @@ public sealed class AuthenticatorTests
     {
         using var store = new InMemoryCredentialStore();
         var user = new TestInteraction();
-        var error = await Assert.ThrowsAsync<PasskeyException>(() => new SoftwareAuthenticator(store, user).MakeCredentialAsync(Requests.Create(algorithms: [-257, -8]), TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAsync<PasskeyException>(() => new SoftwareAuthenticator(store, user).MakeCredentialAsync(Requests.Create(algorithms: [-9, -19]), TestContext.Current.CancellationToken));
         Assert.Equal(PasskeyError.UnsupportedAlgorithm, error.Error);
         Assert.Empty(user.Requests);
         Assert.Empty(await store.FindAsync("example.com", TestContext.Current.CancellationToken));
@@ -200,7 +200,7 @@ public sealed class AuthenticatorTests
         using var store = new InMemoryCredentialStore();
         var auth = new SoftwareAuthenticator(store, new TestInteraction());
         var foreign = await auth.MakeCredentialAsync(Requests.Create("other.com"), TestContext.Current.CancellationToken);
-        var local = await auth.MakeCredentialAsync(Requests.Create(exclude: [foreign.CredentialId], algorithms: [-257, -7]), TestContext.Current.CancellationToken);
+        var local = await auth.MakeCredentialAsync(Requests.Create(exclude: [foreign.CredentialId], algorithms: [-999, -7]), TestContext.Current.CancellationToken);
         Assert.Equal(local.CredentialId, Assert.Single(await store.FindAsync("example.com", TestContext.Current.CancellationToken)).Id);
     }
 

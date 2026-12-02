@@ -13,7 +13,7 @@ public sealed class ProtectedCredential
     public ProtectedCredential(ReadOnlySpan<byte> metadata, ReadOnlySpan<byte> secret)
     {
         CredentialProtection.ValidateEnvelope(metadata, 4096);
-        CredentialProtection.ValidateEnvelope(secret, 1024);
+        CredentialProtection.ValidateEnvelope(secret, 4096);
         _metadata = metadata.ToArray();
         _secret = secret.ToArray();
     }
@@ -70,7 +70,7 @@ internal static class CredentialProtection
     {
         var writer = new CborWriter(CborConformanceMode.Ctap2Canonical);
         writer.WriteStartArray(11);
-        writer.WriteInt32(1);
+        writer.WriteInt32(2);
         writer.WriteByteString(Validation.CredentialId(info.Id));
         writer.WriteTextString(info.RpId);
         writer.WriteByteString(info.User.UserHandle);
@@ -90,17 +90,22 @@ internal static class CredentialProtection
         try
         {
             var reader = new CborReader(plaintext, CborConformanceMode.Ctap2Canonical);
-            if (reader.ReadStartArray() != 11 || reader.ReadInt32() != 1) throw Invalid();
+            if (reader.ReadStartArray() != 11) throw Invalid();
+            var version = reader.ReadInt32();
+            if (version is not (1 or 2)) throw Invalid();
             var id = System.Buffers.Text.Base64Url.EncodeToString(reader.ReadByteString());
             var rp = reader.ReadTextString();
             var handle = reader.ReadByteString();
             var name = reader.ReadTextString();
             var display = reader.ReadTextString();
             var discoverable = reader.ReadBoolean();
-            if (reader.ReadInt32() != -7 || !reader.ReadBoolean() || reader.ReadBoolean() || reader.ReadUInt32() != 0) throw Invalid();
+            var algorithm = reader.ReadInt32();
+            if (!reader.ReadBoolean()) throw Invalid(); // This profile has permanently BE=1.
+            var backedUp = reader.ReadBoolean();
+            if (reader.ReadUInt32() != 0 || (version == 1 && (algorithm != -7 || backedUp))) throw Invalid();
             reader.ReadEndArray();
             if (reader.BytesRemaining != 0) throw Invalid();
-            return new CredentialInfo(id, rp, new PasskeyUser(handle, name, display), discoverable);
+            return new CredentialInfo(id, rp, new PasskeyUser(handle, name, display), discoverable, algorithm, backedUp);
         }
         catch (Exception error) when (error is CborContentException or InvalidOperationException or ArgumentException or OverflowException or PasskeyException)
         { throw Invalid(); }

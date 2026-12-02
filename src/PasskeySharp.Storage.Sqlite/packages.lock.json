@@ -93,6 +93,7 @@
       "passkeysharp": {
         "type": "Project",
         "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )",
           "Nager.PublicSuffix": "[3.8.0, )",
           "System.Formats.Cbor": "[10.0.15, )"
         }

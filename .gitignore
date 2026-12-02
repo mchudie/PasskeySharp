@@ -4,5 +4,7 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 /artifacts/
+**/.venv/
+**/__pycache__/
 **/TestResults/
 /.idea/

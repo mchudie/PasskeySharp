@@ -2,13 +2,13 @@
 
 **Early preview — not production-ready. APIs and the vault format may change. Use disposable test credentials.**
 
-Optional in-process SQLite credential storage and local password verification for PasskeySharp. Targets .NET 10; actually exercised on Windows x64 with .NET 10 and .NET 11. This package depends on the main PasskeySharp package; installing only PasskeySharp does not install SQLite or BouncyCastle.
+Optional in-process SQLite credential storage and local password verification for PasskeySharp. Targets .NET 10; actually exercised on Windows x64 with .NET 10 and .NET 11. This package depends on the main PasskeySharp package; installing only PasskeySharp does not install SQLite. The main package uses BouncyCastle for pure Ed25519.
 
 ```sh
-dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
+dotnet add package PasskeySharp.Storage.Sqlite --prerelease
 ```
 
-Version 0.1.0-preview.2 is available on NuGet.org. For testing a future local candidate, use its generated package directory as a NuGet source.
+This README describes the current source/package version. See the repository release record for published versions; stage 4 additions are not part of the older preview.2 package.
 
 ```csharp
 using PasskeySharp.Storage.Sqlite;
@@ -34,7 +34,9 @@ The caller owns/disposes the vault. Lock after inactivity defaults to five minut
 
 The adapter explicitly requires native SQLite 3.54.1 or later through SQLitePCLRaw's maintained packages, including the upstream Windows WAL shared-memory reopen fix. The main PasskeySharp package has no SQLite dependency.
 
-No backup, import/export, migration, password recovery, whole-file rollback/deletion protection, or hardware non-exportability is provided. Copied old databases retain their old password. Memory clearing is best effort. This is not a certified FIDO authenticator or a substitute for an independent security audit. Linux, macOS, AOT/trimming, WASM and browser-provider integration have not been validated.
+Encrypted ExportBackupAsync/ImportBackupAsync require a fresh vault password and a backup password. Imports are atomic and reject conflicting identities. UpgradeAsync explicitly upgrades older v1 vaults before new-format writes; old SDKs then refuse them. Export publishes the backup file before recording BS; BackupStateNotRecorded means a file may exist despite the failed database update. See the stage 4 guide before using these methods.
+
+No automatic synchronization, password recovery, whole-file rollback/deletion protection or hardware non-exportability is provided. Copied old databases retain their old password. Memory clearing is best effort. This is not a certified FIDO authenticator or a substitute for an independent security audit. Linux, macOS, AOT/trimming, WASM and browser-provider integration have not been validated.
 
 Original code is MIT licensed. Dependencies retain their licenses: Microsoft.Data.Sqlite (MIT), BouncyCastle.Cryptography (MIT), SQLitePCLRaw (Apache-2.0), SQLite engine (public domain), and PasskeySharp (MIT code with MPL-2.0 PSL data). License text and third-party notices are included; dependency packages supply their own notices.
 

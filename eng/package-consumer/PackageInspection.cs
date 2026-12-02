@@ -38,7 +38,7 @@ internal static class PackageInspection
         var dependencies = metadata.Descendants().Where(e => e.Name.LocalName == "dependency")
             .Select(e => (string)e.Attribute("id")!).Order().ToArray();
         Check(dependencies.SequenceEqual(isSqlite ? new[] { "BouncyCastle.Cryptography", "Microsoft.Data.Sqlite", "PasskeySharp", "SQLite", "SQLitePCLRaw.bundle_e_sqlite3" }
-            : new[] { "Nager.PublicSuffix", "System.Formats.Cbor" }), "Expected runtime dependency boundary");
+            : new[] { "BouncyCastle.Cryptography", "Nager.PublicSuffix", "System.Formats.Cbor" }), "Expected runtime dependency boundary");
         Check(zip.Entries.Where(e => e.FullName.StartsWith("lib/") && e.FullName.EndsWith(".dll"))
             .Select(e => e.FullName).SequenceEqual(new[] { libraryPath + ".dll" }), "One implementation assembly per package");
         var readme = Encoding.UTF8.GetString(Read(zip, Value("readme")));

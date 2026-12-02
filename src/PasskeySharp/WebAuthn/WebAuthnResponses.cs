@@ -96,7 +96,7 @@ public sealed class AuthenticationResponseData
     [JsonPropertyName("clientDataJSON")] public string ClientDataJson { get; }
     /// <summary>The encoded authenticator data, represented as base64url.</summary>
     [JsonPropertyName("authenticatorData")] public string AuthenticatorData { get; }
-    /// <summary>The ASN.1 DER ES256 signature, encoded as base64url.</summary>
+    /// <summary>The negotiated algorithm's signature bytes, encoded as base64url.</summary>
     [JsonPropertyName("signature")] public string Signature { get; }
     /// <summary>The RP-assigned opaque user handle, encoded as base64url.</summary>
     [JsonPropertyName("userHandle")] public string UserHandle { get; }

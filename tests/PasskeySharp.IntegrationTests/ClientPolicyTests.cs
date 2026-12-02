@@ -129,7 +129,7 @@ public sealed class ClientPolicyTests
         {
             case "attestation": json["attestation"] = "enterprise"; break;
             case "attachment": json["authenticatorSelection"] = new JsonObject { ["authenticatorAttachment"] = "cross-platform" }; break;
-            case "credProtect": json["extensions"] = new JsonObject { ["credentialProtectionPolicy"] = "userVerificationRequired" }; break;
+            case "credProtect": json["extensions"] = new JsonObject { ["credentialProtectionPolicy"] = "userVerificationRequired", ["enforceCredentialProtectionPolicy"] = true }; break;
             case "enforce": json["extensions"] = new JsonObject { ["enforceCredentialProtectionPolicy"] = true }; break;
             case "largeBlob": json["extensions"] = new JsonObject { ["largeBlob"] = new JsonObject { ["support"] = "required" } }; break;
             case "appid": json["extensions"] = new JsonObject { ["appidExclude"] = "https://example.com/appid" }; break;

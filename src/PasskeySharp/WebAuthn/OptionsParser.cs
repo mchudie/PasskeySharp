@@ -29,7 +29,7 @@ internal static class OptionsParser
         _ = OptionalBool(selection, "requireResidentKey");
         var attestation = OptionalString(root, "attestation");
         if (attestation is not null && attestation != "none")
-            throw Unsupported("Only none attestation is supported in phase 2.");
+            throw Unsupported("Only none attestation is supported.");
         var extensions = Extensions(root);
         return new RegistrationOptions(OptionalString(rp, "id"), RequiredString(rp, "name"),
             new PasskeyUser(handle, RequiredString(user, "name"), RequiredString(user, "displayName")),
@@ -131,12 +131,18 @@ internal static class OptionsParser
     {
         var extensions = OptionalObject(root, "extensions");
         if (extensions.ValueKind == JsonValueKind.Undefined) return extensions;
-        if (Present(extensions, "credentialProtectionPolicy", out _)
-            || OptionalBool(extensions, "enforceCredentialProtectionPolicy") == true
-            || Present(extensions, "appid", out _) || Present(extensions, "appidExclude", out _))
-            throw Unsupported("Credential protection and legacy AppID extensions are not supported.");
+        _ = OptionalBool(extensions, "credProps");
+        var protection = OptionalString(extensions, "credentialProtectionPolicy");
+        if (protection is not (null or "userVerificationOptional" or "userVerificationOptionalWithCredentialIDList" or "userVerificationRequired"))
+            throw Invalid("Invalid credential protection policy.");
+        if (OptionalBool(extensions, "enforceCredentialProtectionPolicy") == true)
+            throw Unsupported("Enforced credential protection is not implemented.");
+        if (Present(extensions, "appid", out _) || Present(extensions, "appidExclude", out _))
+            throw Unsupported("Legacy AppID extensions are not supported.");
         var largeBlob = OptionalObject(extensions, "largeBlob");
-        if (OptionalString(largeBlob, "support") == "required")
+        var support = OptionalString(largeBlob, "support");
+        if (support is not (null or "preferred" or "required")) throw Invalid("Invalid largeBlob support requirement.");
+        if (support == "required")
             throw Unsupported("Required largeBlob storage is not supported.");
         // Unknown/optional extensions are ignored, and no result is fabricated.
         return extensions;

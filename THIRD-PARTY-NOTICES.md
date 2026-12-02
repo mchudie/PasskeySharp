@@ -18,26 +18,29 @@ MPL obligations apply to the covered data; the original PasskeySharp code remain
 
 - System.Formats.Cbor 10.0.15 — .NET Foundation / Microsoft and contributors; MIT.
 - Nager.PublicSuffix 3.8.0 — nager.at and contributors; MIT.
+- BouncyCastle.Cryptography 2.7.0 — Legion of the Bouncy Castle Inc.; MIT. Stage 4 uses its pure Ed25519 implementation in the main package.
 - Nager's Microsoft.Extensions abstractions — .NET Foundation / Microsoft and contributors; MIT.
 
-These dependencies are referenced as NuGet packages, not merged or copied into PasskeySharp.dll. Their own packages retain their license metadata and notices. The main package has only Cbor and Nager as direct runtime dependencies.
+These dependencies are referenced as NuGet packages, not merged or copied into PasskeySharp.dll. Their own packages retain their license metadata and notices. The main package has Cbor, Nager and BouncyCastle as direct runtime dependencies; no SQLite dependency is brought into the main package.
 
 ## Optional SQLite adapter dependencies
 
 The development-stage `PasskeySharp.Storage.Sqlite` project additionally references:
 
 - Microsoft.Data.Sqlite / Microsoft.Data.Sqlite.Core 10.0.15 — Microsoft and contributors; MIT.
-- BouncyCastle.Cryptography 2.7.0 — Legion of the Bouncy Castle Inc.; MIT. Used for Argon2id, not to expand the supported WebAuthn algorithm set. Package repository commit: 4007498b13582d90ee1eda5d9920c324428b98b3.
+- BouncyCastle.Cryptography 2.7.0 — Legion of the Bouncy Castle Inc.; MIT. The adapter also uses it for Argon2id. Package repository commit: 4007498b13582d90ee1eda5d9920c324428b98b3.
 - SQLitePCLRaw.core, bundle_e_sqlite3, config.e_sqlite3 and provider.e_sqlite3 3.0.5 — SourceGear / Eric Sink and contributors; Apache-2.0.
 - SQLite 3.54.1 — native engine builds distributed under the package's LICENSE.txt; SQLite itself is dedicated to the [public domain](https://www.sqlite.org/copyright.html). The explicit native version includes the upstream Windows WAL shared-memory reopen fix and the subsequent 3.54.1 patch. This does not replace SQLitePCLRaw's own Apache-2.0 license.
 
-These remain separate NuGet dependencies of the optional package, not copied sources or dependencies of the main PasskeySharp package. Their package license expressions were checked against the resolved nuspec files. The RP demo also uses Microsoft.Data.Sqlite and its transitive native dependencies. Stage 3 prepares local candidates for both packages; registry publication is a separate maintainer decision.
+These remain separate NuGet dependencies, not copied sources. The SQLite family is confined to the optional adapter; BouncyCastle is shared with the main package for Ed25519. Their license expressions were checked against resolved package metadata. The RP demo also uses Microsoft.Data.Sqlite and its native dependencies. Registry publication remains a separate maintainer decision.
 
 ## Development-only dependencies
 
 Fido2 / Fido2.Models (MIT), NSec.Cryptography (MIT), libsodium (ISC), xUnit v3 and its runner/analyzers (Apache-2.0), and Microsoft test infrastructure (MIT) are used in validation. They are not dependencies or contents of the PasskeySharp package.
 
 Fixed versions and content hashes are recorded in Directory.Packages.props and packages.lock.json. No GPL or unlicensed research-project implementation has been copied into the product.
+
+The independent Python verifier uses python-fido2 2.2.1 (BSD-2-Clause), cryptography 50.0.2 (Apache-2.0 OR BSD-3-Clause), cffi 2.1.1 (MIT-0), and pycparser 3.12 (BSD-3-Clause). It is not included in either product package. Versions and distribution hashes are pinned in eng/python-verifier/uv.lock; no verifier source has been copied into product code.
 
 ## Symbols and sources
 

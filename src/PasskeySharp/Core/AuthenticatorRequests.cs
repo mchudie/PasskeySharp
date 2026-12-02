@@ -87,19 +87,20 @@ public sealed class RegistrationResult
     private readonly byte[] _attestation;
     private readonly byte[] _authenticatorData;
     private readonly byte[] _publicKeySpki;
-    internal RegistrationResult(string credentialId, byte[] attestation, byte[] authenticatorData, byte[] publicKeySpki)
+    internal RegistrationResult(string credentialId, byte[] attestation, byte[] authenticatorData, byte[] publicKeySpki, int algorithm = PasskeyAlgorithms.Es256)
     {
         CredentialId = credentialId;
         _attestation = attestation;
         _authenticatorData = authenticatorData;
         _publicKeySpki = publicKeySpki;
+        PublicKeyAlgorithm = algorithm;
     }
     /// <summary>A copy of the same authenticator data contained in AttestationObject.</summary>
     public byte[] AuthenticatorData => (byte[])_authenticatorData.Clone();
     /// <summary>A copy of the DER SubjectPublicKeyInfo encoding of the public key, never PKCS#8 private data.</summary>
     public byte[] PublicKeySpki => (byte[])_publicKeySpki.Clone();
     /// <summary>The COSE algorithm identifier negotiated for the credential.</summary>
-    public int PublicKeyAlgorithm => -7;
+    public int PublicKeyAlgorithm { get; }
     /// <summary>The canonical unpadded base64url credential ID.</summary>
     public string CredentialId { get; }
     /// <summary>A copy of the CBOR none-attestation object.</summary>
@@ -123,7 +124,7 @@ public sealed class AssertionResult
     public string CredentialId { get; }
     /// <summary>A copy of the encoded authenticator data.</summary>
     public byte[] AuthenticatorData => (byte[])_authenticatorData.Clone();
-    /// <summary>A copy of the ASN.1 DER ES256 signature.</summary>
+    /// <summary>A copy of the signature in the negotiated algorithm's WebAuthn format.</summary>
     public byte[] Signature => (byte[])_signature.Clone();
     /// <summary>A copy of the RP-assigned opaque account handle.</summary>
     public byte[] UserHandle => (byte[])_userHandle.Clone();

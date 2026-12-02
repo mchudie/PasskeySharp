@@ -41,18 +41,18 @@ Missing interaction defaults to denial. `CallbackUserInteraction` adapts a host-
 
 A new client can reuse the same store within the process. The caller owns and disposes the store. No browser, REST service, desktop UI, Windows Hello, TPM, or physical key is required by the SDK.
 
-The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite vault, password unlock, and per-operation local password verification. It depends on this main package; installing only PasskeySharp does not install SQLite or BouncyCastle. Both 0.1.0-preview.2 packages are available on NuGet.org. See the repository's `docs/stage-3-demo.md` for usage and persistence validation. Core exposes authenticated encrypted storage envelopes, session invalidation, and a short signing guard for trusted adapters without adding database dependencies to this package.
+The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite vault, password unlock, per-operation local password verification, encrypted backups and atomic import. Installing only PasskeySharp does not install SQLite. BouncyCastle is a main-package dependency for pure Ed25519. See the repository's stage 4 guide for the current development version and upgrade boundaries. Core exposes protected storage envelopes and a short signing guard without adding database dependencies to this package.
 
 ## Security and scope
 
-- Only ES256/P-256 with SHA-256, DER assertion signatures, none attestation, and discoverable credentials are implemented.
+- ES256/P-256, RS256 (RSA PKCS#1 v1.5/SHA-256), and pure Ed25519 (COSE -8) are implemented. Selection respects RP order. Only none attestation is implemented. New -9/-19 identifiers are not aliased to existing credentials.
 - The client validates HTTPS DNS origins and RP domain relationships using a pinned complete offline Public Suffix List. HTTP localhost requires explicit host policy.
 - The origin provider must derive context from a trusted application/session. A supplied string does not prove the caller is a particular website. The low-level `SoftwareAuthenticator` API is for trusted clients only.
 - Consent, UP, and UV are distinct. This main package has no built-in password/PIN/biometric verifier; an optional repository vault adapter supplies password verification. Automatic approval exists only in tests, not as a production default.
 - Cancellation is cooperative. Asynchronous interaction/context waits are bounded; custom providers and stores must return promptly, honor cancellation, and release pending UI/input ownership. The SDK cannot abort arbitrary synchronously blocking host code. Cancellation after a store commit does not undo it.
-- Counter is always 0; the software credential profile has BE=1 and BS=0. No backup or synchronization implementation is included.
+- Counter is always 0 and BE is permanently 1. New credentials have BS=0; trusted storage tracks completed backups/restoration. The optional adapter provides backup/import, not automatic synchronization or rollback detection.
 - Explicit null values for known options, malformed Unicode, duplicate JSON properties, invalid types, and documented size limits are rejected.
-- The main package includes no persistent storage provider. Import/export, RS256, Ed25519, CTAP, browser extension/provider, and transparent navigator.credentials integration remain unimplemented.
+- The main package includes no persistent storage provider. CTAP, browser extension/provider and transparent navigator.credentials integration remain unimplemented.
 - Cross-origin/related-origin flows, conditional/silent mediation, roaming attachment, non-none attestation requests, and required unsupported extensions are outside this preview's profile. Optional unknown extensions do not produce fabricated results.
 - Only Windows x64 with .NET 10 and .NET 11 has been exercised. Linux, macOS, AOT, trimming, WASM, browser integration, and production security have not been validated.
 - This is not a certified FIDO authenticator and does not provide hardware-backed non-exportability.
@@ -67,4 +67,4 @@ PasskeySharp source code is MIT licensed. The embedded Public Suffix List remain
 
 Portable PDBs include SourceLink metadata and embedded product source. A separate symbol package is also produced. GitHub Actions builds published packages from the source commit shown in the workflow run. Local packaging requires a clean committed tree; remote source retrieval requires that commit to be pushed. Package validation checks embedded source and commit mapping offline. Embedded source supports offline inspection/debugging.
 
-The runtime dependencies are System.Formats.Cbor and Nager.PublicSuffix. Fido2 and test frameworks are used only in validation projects and are not dependencies of this package.
+The runtime dependencies are System.Formats.Cbor, Nager.PublicSuffix and BouncyCastle.Cryptography. Fido2, python-fido2 and test frameworks are validation-only dependencies.
