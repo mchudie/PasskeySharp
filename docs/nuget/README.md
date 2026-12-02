@@ -53,9 +53,11 @@ The optional `PasskeySharp.Storage.Sqlite` package supplies an encrypted SQLite 
 - Counter is always 0 and BE is permanently 1. New credentials have BS=0; trusted storage tracks completed backups/restoration. The optional adapter provides backup/import, not automatic synchronization or rollback detection.
 - Explicit null values for known options, malformed Unicode, duplicate JSON properties, invalid types, and documented size limits are rejected.
 - The main package includes no persistent storage provider. CTAP, browser extension/provider and transparent navigator.credentials integration remain unimplemented.
-- Cross-origin/related-origin flows, conditional/silent mediation, roaming attachment, non-none attestation requests, and required unsupported extensions are outside this preview's profile. Optional unknown extensions do not produce fabricated results.
+- Cross-origin/related-origin flows, conditional/silent mediation, roaming attachment, indirect/enterprise/unknown attestation preferences, and required unsupported extensions are outside this preview's profile. Optional unknown extensions do not produce fabricated results.
 - Only Windows x64 with .NET 10 and .NET 11 has been exercised. Linux, macOS, AOT, trimming, WASM, browser integration, and production security have not been validated.
 - This is not a certified FIDO authenticator and does not provide hardware-backed non-exportability.
+
+Registration accepts an omitted `attestation` preference, `"none"`, or `"direct"`. The response always contains `fmt: "none"`, an empty CBOR `attStmt`, and an all-zero AAGUID. No attestation signature, certificate chain, hardware/enterprise evidence, or packed self-attestation is produced. `direct` requests the authenticator's own statement; the RP must permit `none` under its acceptance policy. RPs requiring trusted attestation or specific authenticators may still reject registration. Authentication assertions continue to prove possession of the credential private key. Other option validation and consent/UP/UV requirements are unchanged.
 
 Use disposable test credentials. Do not rely on this preview for accounts that require durable credential storage.
 

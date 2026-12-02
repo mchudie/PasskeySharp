@@ -28,8 +28,10 @@ internal static class OptionsParser
         _ = Requirement(OptionalString(selection, "residentKey"));
         _ = OptionalBool(selection, "requireResidentKey");
         var attestation = OptionalString(root, "attestation");
-        if (attestation is not null && attestation != "none")
-            throw Unsupported("Only none attestation is supported.");
+        // direct conveys this authenticator's own statement, which is none (WebAuthn section 8.7).
+        // Whether none is acceptable remains a relying party policy decision.
+        if (attestation is not (null or "none" or "direct"))
+            throw Unsupported("Only none and direct attestation preferences are supported; the attestation format is always none.");
         var extensions = Extensions(root);
         return new RegistrationOptions(OptionalString(rp, "id"), RequiredString(rp, "name"),
             new PasskeyUser(handle, RequiredString(user, "name"), RequiredString(user, "displayName")),

@@ -27,6 +27,22 @@ string authentication = (await client.AuthenticateAsync(authenticationOptionsJso
 
 网站 HTTP、cookie、challenge 和账号逻辑仍由调用方负责。主包新增 BouncyCastle 作为 Ed25519 基础设施，单独安装主包仍不需要 SQLite。
 
+## Attestation 请求与服务端策略
+
+注册 options 中的 `attestation` 是证明传递偏好。WebAuthn [§5.4.7](https://www.w3.org/TR/webauthn-3/#enum-attestation-convey) 中的 `direct` 表示 RP 希望收到认证器原样生成的证明；[§8.7](https://www.w3.org/TR/webauthn-3/#sctn-none-attestation) 允许不支持证明的认证器直接生成 `none`。PasskeySharp 接受原始 `direct` options，继续使用现有的 `none` 编码，无需调用方或服务端把 options 改成 `none`。
+
+| 注册参数 | 当前源码行为 |
+| --- | --- |
+| 省略 `attestation`、`"none"` 或 `"direct"` | 按既有授权流程注册，实际输出始终为 `none` |
+| `"indirect"`、`"enterprise"`、未知字符串或大小写变体 | 继续返回 `UnsupportedFeature` |
+| 显式 `null` 或非字符串 | 继续返回 `InvalidRequest` |
+
+实际 `attestationObject` 的 `fmt` 为 `"none"`，`attStmt` 为空 CBOR map，AAGUID 为 16 个零字节。注册公钥和 authenticator data 仍正常返回，但没有 attestation 签名、证书链、硬件来源或企业证明，也不生成 `packed` 自签证明。`attestationFormats` 仍按既有规则校验为有界字符串数组；列出其他格式不会启用它们。Origin/RP、challenge、算法、allow/exclude、扩展、取消/超时及真实同意、UP/UV 的验证与交互契约不变。
+
+服务端是否接受是另一层策略：WebAuthn [§7.1](https://www.w3.org/TR/webauthn-3/#sctn-registering-a-new-credential) 要求 RP 判断 `None` 是否符合自身策略。请求 `direct` 本身不保证注册成功；需要受信证书链、硬件来源、指定认证器或企业证明的 RP 仍可拒绝。此改进不绕过这些策略，也不保证任意真实网站兼容。后续 authentication assertion 的签名仍用于验证凭据私钥持有能力。
+
+集成测试将原始 `direct` options 交给 SDK，并保留独立 RP 的原始请求用于验证；覆盖 Fido2.NetLib 的普通对象和 `publicKey` 包装、python-fido2 的 ES256/RS256/Ed25519 注册与后续认证。Python 验证器显式验证空 `none` 证明、全零 AAGUID，并验证拒绝 `none` 的 RP 策略仍会使同一注册响应失败。其他 attestation 值、默认拒绝、同意/UP/UV、Origin 和 exclude 的边界由回归测试覆盖。
+
 ## 保险库升级与备份
 
 新库为 v2。已有 v1 库可以查询、解锁和认证；普通凭据写入/删除及备份操作要求显式 UpgradeAsync。升级前应在所有使用进程退出、数据库关闭的状态下妥善保留旧文件；升级后旧 SDK 拒绝打开。不要手动更改 user_version 或 header 来“降级”。

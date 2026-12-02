@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Fido2NetLib;
+using Fido2NetLib.Objects;
 using PasskeySharp.Core;
 using PasskeySharp.WebAuthn;
 using RpVerification = Fido2NetLib.Objects.UserVerificationRequirement;
@@ -14,19 +15,30 @@ public sealed class WebAuthnCompatibilityTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task StandardServerOptionsProduceAcceptedRegistrationAndAuthentication(bool verified)
+    [InlineData(false, AttestationConveyancePreference.None)]
+    [InlineData(true, AttestationConveyancePreference.None)]
+    [InlineData(false, AttestationConveyancePreference.Direct)]
+    [InlineData(true, AttestationConveyancePreference.Direct)]
+    public async Task StandardServerOptionsProduceAcceptedRegistrationAndAuthentication(bool verified,
+        AttestationConveyancePreference attestation)
     {
         using var store = new InMemoryCredentialStore();
         var rp = new RelyingPartyFixture();
-        var client = new PasskeyClient(store, new FixedClientContextProvider("https://login.example.com"), new SimulatedUser(verified));
+        var user = new SimulatedUser(verified);
+        var client = new PasskeyClient(store, new FixedClientContextProvider("https://login.example.com"), user);
         var verification = verified ? RpVerification.Required : RpVerification.Preferred;
-        var options = rp.CreationOptions(verification);
+        var options = rp.CreationOptions(verification, attestation);
+        var originalOptionsJson = options.ToJson();
+        using var originalOptions = JsonDocument.Parse(originalOptionsJson);
+        Assert.Equal(attestation == AttestationConveyancePreference.Direct ? "direct" : "none",
+            originalOptions.RootElement.GetProperty("attestation").GetString());
 
         // The consumer never constructs CBOR, COSE, authenticatorData or clientDataJSON.
-        var response = await client.RegisterAsync(options.ToJson(), Token);
+        // Both client and independent RP use the original preference, including direct.
+        var response = await client.RegisterAsync(originalOptionsJson, Token);
         var registered = await rp.VerifyRegistration(options, response.ToJson());
+        Assert.Equal(originalOptionsJson, options.ToJson());
+        Assert.Equal(1, user.Calls);
         Assert.Equal(response.Id, RelyingPartyFixture.Id(registered.Id));
         Assert.Equal("none", registered.AttestationFormat);
         Assert.Equal(0u, registered.SignCount);
@@ -53,13 +65,16 @@ public sealed class WebAuthnCompatibilityTests
         Assert.Equal(RelyingPartyFixture.Id(assertionOptions.Challenge), clientData.RootElement.GetProperty("challenge").GetString());
     }
 
-    [Fact]
-    public async Task PublicKeyEnvelopeAndDiscoverableLoginNeedNoLowLevelConsumerKnowledge()
+    [Theory]
+    [InlineData(AttestationConveyancePreference.None)]
+    [InlineData(AttestationConveyancePreference.Direct)]
+    public async Task PublicKeyEnvelopeAndDiscoverableLoginNeedNoLowLevelConsumerKnowledge(
+        AttestationConveyancePreference attestation)
     {
         using var store = new InMemoryCredentialStore();
         var rp = new RelyingPartyFixture();
         var client = new PasskeyClient(store, new FixedClientContextProvider("https://login.example.com"), new SimulatedUser());
-        var create = rp.CreationOptions();
+        var create = rp.CreationOptions(attestation: attestation);
         var json = JsonNode.Parse(create.ToJson())!;
         json["extensions"] = new JsonObject { ["credProps"] = true, ["futureOptionalExtension"] = new JsonObject { ["ignored"] = true } };
         var response = await client.RegisterAsync(new JsonObject { ["publicKey"] = json }.ToJsonString(), Token);

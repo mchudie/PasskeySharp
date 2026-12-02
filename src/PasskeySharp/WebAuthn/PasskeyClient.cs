@@ -28,6 +28,10 @@ public sealed class PasskeyClient
     }
 
     /// <summary>Parses standard creation options (or a publicKey envelope), authorizes, saves and returns a complete response.</summary>
+    /// <remarks>
+    /// An omitted attestation preference, none, or direct is accepted. The authenticator always returns
+    /// the none format with an empty attestation statement and zero AAGUID; RP policy must accept none.
+    /// </remarks>
     public async Task<WebAuthnRegistrationResponse> RegisterAsync(string optionsJson, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

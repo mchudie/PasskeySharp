@@ -34,12 +34,13 @@ internal sealed class RelyingPartyFixture
         Server = new Fido2(new Fido2Configuration { RPID = rpId, RPName = "Test RP", Origins = new HashSet<string> { origin } });
     }
 
-    public CredentialCreateOptions CreationOptions(RpVerification verification = RpVerification.Preferred)
+    public CredentialCreateOptions CreationOptions(RpVerification verification = RpVerification.Preferred,
+        AttestationConveyancePreference attestation = AttestationConveyancePreference.None)
         => Server.RequestNewCredential(new RequestNewCredentialParams
         {
             User = User,
             AuthenticatorSelection = new AuthenticatorSelection { ResidentKey = ResidentKeyRequirement.Required, UserVerification = verification },
-            AttestationPreference = AttestationConveyancePreference.None
+            AttestationPreference = attestation
         });
 
     public Task<RegisteredPublicKeyCredential> VerifyRegistration(CredentialCreateOptions options, string responseJson)

@@ -79,7 +79,9 @@ ES256/P-256 + SHA-256、RS256/RSA PKCS#1 v1.5 + SHA-256、pure Ed25519（COSE -8
 
 尚未实现：自动同步、认证器 REST、Docker、CTAP、浏览器扩展/OS provider。不会自动接管 navigator.credentials。演示 RP 是独立验证网站，其端点不提供私钥签名服务。
 
-仅支持普通显式交互、platform、none；跨源/related origins、conditional/silent mediation、roaming attachment、非 none 证明请求及强制未实现扩展明确拒绝。未知可选扩展不生成虚假结果。
+仅支持普通显式交互和 platform。注册接受省略 `attestation`、`"none"` 或 `"direct"`，实际始终返回 `fmt: "none"`、空 `attStmt` 和全零 AAGUID，不生成证明签名、证书链或硬件/企业证明。RP 必须按自身策略接受 `none` 才能完成注册；要求受信证明或指定认证器的服务端仍可拒绝。详见 [attestation 请求与服务端策略](docs/stage-4-guide.md#attestation-请求与服务端策略)。
+
+跨源/related origins、conditional/silent mediation、roaming attachment、`indirect` / `enterprise` / 未知 attestation 字符串及强制未实现扩展仍明确拒绝。显式 `null` 和错误类型仍视为无效请求，未知可选扩展不生成虚假结果。
 
 输入上限：JSON 64 KiB / 深度 16，challenge 1–1024 字节，user handle 1–64，credential ID 1–1023，算法/描述符最多 64 项，每 RP 最多 1024 个凭据。Origin 只接受声明的形式，IP、尾随点、未知 PSL 边界及带路径/用户信息的 URL 不在剖面内。
 

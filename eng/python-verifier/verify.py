@@ -11,7 +11,8 @@ import sys
 
 from fido2.server import Fido2Server
 from fido2.cose import CoseKey
-from fido2.webauthn import PublicKeyCredentialParameters
+from fido2.attestation.base import AttestationType, NoneAttestation
+from fido2.webauthn import PublicKeyCredentialParameters, RegistrationResponse
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 
 
@@ -27,10 +28,29 @@ def emit(value):
 
 
 algorithm = int(sys.argv[1])
+attestation_preference = sys.argv[2] if len(sys.argv) > 2 else "none"
+attestation_checks = []
+
+
+def verify_none(attestation_object, client_data_hash):
+    # Explicitly accept None under this RP's policy; Fido2Server otherwise ignores attestation.
+    assert attestation_object.fmt == "none"
+    result = NoneAttestation().verify(
+        attestation_object.att_stmt, attestation_object.auth_data, client_data_hash
+    )
+    assert result.attestation_type == AttestationType.NONE and result.trust_path == []
+    attestation_checks.append("none")
+
+
+def reject_none(attestation_object, client_data_hash):
+    raise ValueError("RP policy requires attestation")
+
+
 server = Fido2Server(
     {"id": "example.com", "name": "python-fido2 independent RP"},
-    attestation="none",
+    attestation=attestation_preference,
     verify_origin=lambda value: value == "https://login.example.com",
+    verify_attestation=verify_none,
 )
 server.allowed_algorithms = [PublicKeyCredentialParameters(type="public-key", alg=algorithm)]
 handle = os.urandom(32)
@@ -40,13 +60,36 @@ creation, state = server.register_begin(
 )
 emit(dict(creation))
 registration = receive()
+attestation = RegistrationResponse.from_dict(registration).response.attestation_object
+assert attestation.fmt == "none" and attestation.att_stmt == {}
 registered = server.register_complete(state, registration)
+assert creation.public_key.attestation == server.attestation == attestation_preference
+assert attestation_checks == (["none"] if attestation_preference == "direct" else [])
 credential = registered.credential_data
+assert credential.aaguid == bytes(16)
 assert credential.public_key[3] == algorithm
 assert registered.counter == 0 and registered.is_user_verified()
+assert registered.is_user_present() and registered.is_backup_eligible() and not registered.is_backed_up()
 assert registration["response"]["publicKeyAlgorithm"] == algorithm
 spki = load_der_public_key(base64.urlsafe_b64decode(registration["response"]["publicKey"] + "==="))
 assert CoseKey.for_alg(algorithm).from_cryptography_key(spki) == credential.public_key
+
+# The same direct request and response fail when RP policy requires attestation.
+strict_policy_rejected = False
+if attestation_preference == "direct":
+    strict_server = Fido2Server(
+        server.rp, attestation="direct",
+        verify_origin=lambda value: value == "https://login.example.com",
+        verify_attestation=reject_none,
+    )
+    try:
+        strict_server.register_complete(state, registration)
+    except ValueError as error:
+        assert str(error) == "RP policy requires attestation"
+        strict_policy_rejected = True
+    else:
+        raise AssertionError("Accepted none despite RP attestation policy")
+
 request, assertion_state = server.authenticate_begin([credential], user_verification="required")
 emit(dict(request))
 assertion = receive()
@@ -82,4 +125,6 @@ for mutation in ("signature", "challenge", "origin", "uv", "rp"):
 
 emit({"verifier": "python-fido2", "version": importlib.metadata.version("fido2"),
       "cryptography": importlib.metadata.version("cryptography"), "algorithm": algorithm,
+      "attestationPreference": attestation_preference, "attestationFormat": attestation.fmt,
+      "attestationChecks": len(attestation_checks), "strictPolicyRejected": strict_policy_rejected,
       "registration": True, "authentication": True, "negativeChecks": 5, "passed": True})
