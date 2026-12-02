@@ -1,0 +1,58 @@
+{
+  "version": "0.1.0-preview.4",
+  "sourceCommit": "9bceff72e137f5c9200dc3222f210add969bd2f4",
+  "validatedAt": "2026-12-02T22:06:34.5956014+08:00",
+  "validationRun": "https://github.com/mchudie/PasskeySharp/actions/runs/46891648909",
+  "publishRun": "https://github.com/mchudie/PasskeySharp/actions/runs/46893677886",
+  "sourceTestsPerRun": 730,
+  "ciPackageConsumersPerRun": 8,
+  "officialNugetConsumers": 8,
+  "officialNugetSource": "https://api.nuget.org/v3/index.json",
+  "releaseUrl": "https://github.com/mchudie/PasskeySharp/releases/tag/v0.1.0-preview.4",
+  "tag": "v0.1.0-preview.4",
+  "prerelease": true,
+  "packages": [
+    {
+      "id": "PasskeySharp",
+      "uploadedNupkgSha256": "B7E7A1A758651A1C90124B480591A4E1C85BD4073FD94B24B4E2C7414F5102DB",
+      "uploadedSnupkgSha256": "34E4C496E1DEFF03F73BF25D5F7E70ABD5B251C1AEC45EDB9625577FA1851A36",
+      "nugetOrgNupkgSha256": "8C1D7827D52F674B2883E2DE6BE1E310D54BFD008FF3DD025E89CC745D68242B",
+      "payloadMatches": true,
+      "repositorySignatureVerified": true
+    },
+    {
+      "id": "PasskeySharp.Storage.Sqlite",
+      "uploadedNupkgSha256": "57636FA6273A02787EFE894CDCF55703212609082AE4624A40C7EAE27B286170",
+      "uploadedSnupkgSha256": "56593705565CD370A4DD68511DE561189FC45CAFC6D4992FB43B7CF55CB4761E",
+      "nugetOrgNupkgSha256": "69CE1DC08E6D0F3D792CB785246633730ACE08FAE09DB0387EF890DCE46272D9",
+      "payloadMatches": true,
+      "repositorySignatureVerified": true
+    }
+  ],
+  "sourceLinkDocuments": 34,
+  "sourceLinkPassed": true,
+  "symbols": [
+    {
+      "package": "PasskeySharp.0.1.0-preview.4.nupkg",
+      "url": "https://symbols.nuget.org/download/symbols/passkeysharp.pdb/80BAA103CF1E4A93A015D1A1DF4BE89DFFFFFFFF/passkeysharp.pdb",
+      "status": 200,
+      "sha256": "50579B54B7E9F217C9345535E5C58987B91B1C7D7D7AEA47C1C30CDA9F874EAC",
+      "matched": true
+    },
+    {
+      "package": "PasskeySharp.Storage.Sqlite.0.1.0-preview.4.nupkg",
+      "url": "https://symbols.nuget.org/download/symbols/passkeysharp.storage.sqlite.pdb/F9C164284690406AA7882E0F79386A2BFFFFFFFF/passkeysharp.storage.sqlite.pdb",
+      "status": 200,
+      "sha256": "4DDB43BCF33C367C4A5EF7FB17DCEA235E565EFAD7C0C362B4DAEA1C1616B0FA",
+      "matched": true
+    }
+  ],
+  "symbolKey": "uppercase GUID in N format + FFFFFFFF",
+  "sdkPlatforms": [
+    "Windows x64 / .NET 10.0.15",
+    "Windows x64 / .NET 11.0.0"
+  ],
+  "microsoftExperiment": "Windows x64 / .NET 11 / personal account / ES256",
+  "actualExcelApplicationTested": false,
+  "passed": true
+}

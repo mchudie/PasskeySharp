@@ -2,6 +2,8 @@
 
 日期：2026-12-02。维护者已授权按既有流程发布两个 SDK 包。本文固定功能和验证边界；CI 运行、实际上传及正式源安装的结果另记，不提前宣称发布成功。
 
+后续发布及正式源、符号、SourceLink 验证已完成，详见 [preview.4 发布记录](preview-4-publication.md)。
+
 ## 功能
 
 - 完整单凭据 PasskeyData：未加密 `psku:`、可选密码 `pskp:`、可选外部密钥 `pskk:`，共用 canonical CBOR＋PKCS#8 核心。
