@@ -24,6 +24,8 @@ $consumerVersionProperty = "-p:PasskeySharpVersion=$Version"
 
 function Invoke-CheckedDotnet {
     param([string[]]$Arguments)
+    # Cold isolated restores have stalled with parallel dependency resolution on the validated host.
+    if ($Arguments[0] -eq 'restore' -and $Arguments -notcontains '--disable-parallel') { $Arguments += '--disable-parallel' }
     & dotnet @Arguments
     if ($LASTEXITCODE -ne 0) { throw "dotnet failed with exit code $LASTEXITCODE" }
 }
@@ -45,6 +47,7 @@ if (Get-ChildItem -LiteralPath $PackageDirectory -File | Where-Object { $_.Exten
 $verificationRoot = Join-Path $repoRoot "artifacts/validation/$version"
 New-Item -ItemType Directory -Force -Path $verificationRoot | Out-Null
 $env:VSTEST_ARTIFACTS_DIRECTORY = Join-Path $repoRoot 'artifacts/vstest'
+$env:MSBUILDDISABLENODEREUSE = '1'
 New-Item -ItemType Directory -Force -Path $env:VSTEST_ARTIFACTS_DIRECTORY | Out-Null
 
 & uv sync --locked --project (Join-Path $repoRoot 'eng/python-verifier') --link-mode copy

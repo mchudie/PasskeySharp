@@ -1,0 +1,308 @@
+{
+  "packageId": "PasskeySharp",
+  "version": "0.1.0-preview.4",
+  "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+  "nupkg": "E:\\Projects\\DotNet\\OpenSource\\PasskeySharp\\artifacts\\packages\\0.1.0-preview.4-candidate.1\\PasskeySharp.0.1.0-preview.4.nupkg",
+  "nupkgSha256": "224E26BF803377A1FAE5D801DAA244F197EBF40ED01C7FE74E428ADC69BA11CE",
+  "snupkg": "E:\\Projects\\DotNet\\OpenSource\\PasskeySharp\\artifacts\\packages\\0.1.0-preview.4-candidate.1\\PasskeySharp.0.1.0-preview.4.snupkg",
+  "snupkgSha256": "67E20AEB9B486B691B06901AB85C728F3229C640BC401BA88DF5A051A6C43C9F",
+  "consumers": [
+    {
+      "package": "PasskeySharp",
+      "mainOnly": true,
+      "sqliteDependencies": false,
+      "aspNetCoreDependencies": false,
+      "passkeyDataApi": "PasskeySharp.Core.PasskeyData",
+      "spreadsheetDependencies": false,
+      "framework": ".NET 10.0.15",
+      "libraries": [
+        "BouncyCastle.Cryptography/2.7.0",
+        "Microsoft.Extensions.Configuration.Abstractions/10.0.3",
+        "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.3",
+        "Microsoft.Extensions.Logging.Abstractions/10.0.3",
+        "Microsoft.Extensions.Primitives/10.0.3",
+        "Nager.PublicSuffix/3.8.0",
+        "PasskeySharp/0.1.0-preview.4",
+        "System.Formats.Cbor/10.0.15"
+      ],
+      "loadedAssembly": "E:\\Projects\\DotNet\\OpenSource\\PasskeySharp\\artifacts\\validation\\0.1.0-preview.4\\main-only-f714407cdbed4e8f9e062eba3c307f4d\\bin\\Release\\net10.0\\PasskeySharp.dll",
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp",
+      "mainOnly": true,
+      "sqliteDependencies": false,
+      "aspNetCoreDependencies": false,
+      "passkeyDataApi": "PasskeySharp.Core.PasskeyData",
+      "spreadsheetDependencies": false,
+      "framework": ".NET 11.0.0",
+      "libraries": [
+        "BouncyCastle.Cryptography/2.7.0",
+        "Microsoft.Extensions.Configuration.Abstractions/10.0.3",
+        "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.3",
+        "Microsoft.Extensions.Logging.Abstractions/10.0.3",
+        "Microsoft.Extensions.Primitives/10.0.3",
+        "Nager.PublicSuffix/3.8.0",
+        "PasskeySharp/0.1.0-preview.4",
+        "System.Formats.Cbor/10.0.15"
+      ],
+      "loadedAssembly": "E:\\Projects\\DotNet\\OpenSource\\PasskeySharp\\artifacts\\validation\\0.1.0-preview.4\\main-only-f714407cdbed4e8f9e062eba3c307f4d\\bin\\Release\\net11.0\\PasskeySharp.dll",
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp",
+      "version": "0.1.0-preview.4",
+      "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "framework": ".NET 10.0.15",
+      "os": "Microsoft Windows 10.0.26300",
+      "architecture": "X64",
+      "sdkAssembly": "PasskeySharp",
+      "informationalVersion": "0.1.0-preview.4+6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "productSourcesEmbeddedAndMatchedToGit": 21,
+      "algorithms": [
+        -7,
+        -257,
+        -8
+      ],
+      "portability": [
+        {
+          "algorithm": -7,
+          "forms": 3,
+          "originalAccountRowRemoved": true,
+          "newProcessIds": [
+            41796,
+            62584,
+            46136
+          ],
+          "independentRpAccepted": true,
+          "noAuthenticationWrite": true,
+          "wrongUnlockAndTamperRejected": true
+        },
+        {
+          "algorithm": -257,
+          "forms": 3,
+          "originalAccountRowRemoved": true,
+          "newProcessIds": [
+            32692,
+            44328,
+            46500
+          ],
+          "independentRpAccepted": true,
+          "noAuthenticationWrite": true,
+          "wrongUnlockAndTamperRejected": true
+        },
+        {
+          "algorithm": -8,
+          "forms": 3,
+          "originalAccountRowRemoved": true,
+          "newProcessIds": [
+            57512,
+            64944,
+            27640
+          ],
+          "independentRpAccepted": true,
+          "noAuthenticationWrite": true,
+          "wrongUnlockAndTamperRejected": true
+        }
+      ],
+      "sourceLinkRemoteFetch": "Not verified: embedded source and commit mapping are validated offline; remote retrieval is not exercised.",
+      "checks": [
+        "real PackageReference and isolated cache",
+        "single implementation assembly",
+        "licenses/readme/XML docs",
+        "matching portable PDB and symbols",
+        "SourceLink commit mapping and embedded source hashes",
+        "deny by default",
+        "independent registration validation",
+        "allow-list and discoverable authentication",
+        "tamper rejection"
+      ],
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp",
+      "version": "0.1.0-preview.4",
+      "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "framework": ".NET 11.0.0",
+      "os": "Microsoft Windows 10.0.26300",
+      "architecture": "X64",
+      "sdkAssembly": "PasskeySharp",
+      "informationalVersion": "0.1.0-preview.4+6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "productSourcesEmbeddedAndMatchedToGit": 21,
+      "algorithms": [
+        -7,
+        -257,
+        -8
+      ],
+      "portability": [
+        {
+          "algorithm": -7,
+          "forms": 3,
+          "originalAccountRowRemoved": true,
+          "newProcessIds": [
+            44948,
+            64132,
+            62960
+          ],
+          "independentRpAccepted": true,
+          "noAuthenticationWrite": true,
+          "wrongUnlockAndTamperRejected": true
+        },
+        {
+          "algorithm": -257,
+          "forms": 3,
+          "originalAccountRowRemoved": true,
+          "newProcessIds": [
+            41648,
+            62528,
+            58992
+          ],
+          "independentRpAccepted": true,
+          "noAuthenticationWrite": true,
+          "wrongUnlockAndTamperRejected": true
+        },
+        {
+          "algorithm": -8,
+          "forms": 3,
+          "originalAccountRowRemoved": true,
+          "newProcessIds": [
+            60212,
+            52700,
+            65884
+          ],
+          "independentRpAccepted": true,
+          "noAuthenticationWrite": true,
+          "wrongUnlockAndTamperRejected": true
+        }
+      ],
+      "sourceLinkRemoteFetch": "Not verified: embedded source and commit mapping are validated offline; remote retrieval is not exercised.",
+      "checks": [
+        "real PackageReference and isolated cache",
+        "single implementation assembly",
+        "licenses/readme/XML docs",
+        "matching portable PDB and symbols",
+        "SourceLink commit mapping and embedded source hashes",
+        "deny by default",
+        "independent registration validation",
+        "allow-list and discoverable authentication",
+        "tamper rejection"
+      ],
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp.Storage.Sqlite",
+      "version": "0.1.0-preview.4",
+      "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "nativeSqliteVersion": "3.54.1",
+      "framework": ".NET 10.0.15",
+      "productSourcesEmbeddedAndMatchedToGit": 13,
+      "registration": {
+        "operation": "register",
+        "pid": 30356,
+        "credentialId": "HAghdo/cTzzR0l16ShSM/dlQ7BaFIO21nVjMc/3WPZw=",
+        "passed": true
+      },
+      "authentication": {
+        "operation": "authenticate",
+        "pid": 20824,
+        "credentialId": "HAghdo/cTzzR0l16ShSM/dlQ7BaFIO21nVjMc/3WPZw=",
+        "passed": true
+      },
+      "restored": {
+        "operation": "restore",
+        "pid": 35032,
+        "credentialId": "HAghdo/cTzzR0l16ShSM/dlQ7BaFIO21nVjMc/3WPZw=",
+        "passed": true
+      },
+      "portableRestored": {
+        "operation": "portable-restore",
+        "pid": 3328,
+        "credentialId": "HAghdo/cTzzR0l16ShSM/dlQ7BaFIO21nVjMc/3WPZw=",
+        "passed": true
+      },
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp.Storage.Sqlite",
+      "version": "0.1.0-preview.4",
+      "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "nativeSqliteVersion": "3.54.1",
+      "framework": ".NET 11.0.0",
+      "productSourcesEmbeddedAndMatchedToGit": 13,
+      "registration": {
+        "operation": "register",
+        "pid": 57644,
+        "credentialId": "BtfHro8AllnoKjMc4ZKclN3uYo0ANrpPDLDytu17pq0=",
+        "passed": true
+      },
+      "authentication": {
+        "operation": "authenticate",
+        "pid": 47452,
+        "credentialId": "BtfHro8AllnoKjMc4ZKclN3uYo0ANrpPDLDytu17pq0=",
+        "passed": true
+      },
+      "restored": {
+        "operation": "restore",
+        "pid": 23856,
+        "credentialId": "BtfHro8AllnoKjMc4ZKclN3uYo0ANrpPDLDytu17pq0=",
+        "passed": true
+      },
+      "portableRestored": {
+        "operation": "portable-restore",
+        "pid": 54964,
+        "credentialId": "BtfHro8AllnoKjMc4ZKclN3uYo0ANrpPDLDytu17pq0=",
+        "passed": true
+      },
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp",
+      "mode": "example",
+      "version": "0.1.0-preview.4",
+      "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "demo": {
+        "syntheticOnly": true,
+        "added": 3,
+        "authenticated": 3,
+        "directory": "E:\\Projects\\DotNet\\OpenSource\\PasskeySharp\\artifacts\\validation\\0.1.0-preview.4\\example-3c69f750862640ff8ece556a4886de4d\\demo-net10.0",
+        "framework": ".NET 10.0.15",
+        "sdkSha256": "9C530B77FA96B7A858CCAE6B3FECB9983C33867DC474665D91E0121D0DBDBF99",
+        "openXmlLibraryRoundtrip": true,
+        "actualExcelUsed": false
+      },
+      "actualPackageReference": true,
+      "passed": true
+    },
+    {
+      "package": "PasskeySharp",
+      "mode": "example",
+      "version": "0.1.0-preview.4",
+      "sourceCommit": "6f369228e77e23a2aee0d80638bf3d4724f79395",
+      "demo": {
+        "syntheticOnly": true,
+        "added": 3,
+        "authenticated": 3,
+        "directory": "E:\\Projects\\DotNet\\OpenSource\\PasskeySharp\\artifacts\\validation\\0.1.0-preview.4\\example-3c69f750862640ff8ece556a4886de4d\\demo-net11.0",
+        "framework": ".NET 11.0.0",
+        "sdkSha256": "9C530B77FA96B7A858CCAE6B3FECB9983C33867DC474665D91E0121D0DBDBF99",
+        "openXmlLibraryRoundtrip": true,
+        "actualExcelUsed": false
+      },
+      "actualPackageReference": true,
+      "passed": true
+    }
+  ],
+  "packages": [
+    {
+      "packageId": "PasskeySharp",
+      "nupkgSha256": "224E26BF803377A1FAE5D801DAA244F197EBF40ED01C7FE74E428ADC69BA11CE",
+      "snupkgSha256": "67E20AEB9B486B691B06901AB85C728F3229C640BC401BA88DF5A051A6C43C9F"
+    },
+    {
+      "packageId": "PasskeySharp.Storage.Sqlite",
+      "nupkgSha256": "FA50F074EF318B24BD75655020617DAA7B044A779D97B9CB95851F1E943EEF80",
+      "snupkgSha256": "E66377B99A13247459605099F3B93F3A6F9C1453B947F3868224E0F54E48BCBF"
+    }
+  ],
+  "remoteSourceFetchVerified": false
+}
