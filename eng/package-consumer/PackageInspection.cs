@@ -26,6 +26,8 @@ internal static class PackageInspection
         var libraryPath = "lib/net10.0/" + id;
         using var zip = ZipFile.OpenRead(package);
         using var symbolZip = ZipFile.OpenRead(symbols);
+        CheckEntries(zip, id, symbolsOnly: false, isSqlite);
+        CheckEntries(symbolZip, id, symbolsOnly: true, isSqlite);
         using var nuspecStream = new MemoryStream(Read(zip, id + ".nuspec"));
         var nuspec = XDocument.Load(nuspecStream);
         var metadata = nuspec.Root!.Elements().Single(e => e.Name.LocalName == "metadata");
@@ -117,6 +119,24 @@ internal static class PackageInspection
         }
         Check(productSources >= (isSqlite ? 8 : 14), "Every product source is embedded and mapped");
         return productSources;
+    }
+
+    private static void CheckEntries(ZipArchive archive, string id, bool symbolsOnly, bool isSqlite)
+    {
+        var allowed = new HashSet<string>(StringComparer.Ordinal)
+        { "_rels/.rels", "[Content_Types].xml", id + ".nuspec", $"lib/net10.0/{id}.pdb", ".signature.p7s" };
+        if (!symbolsOnly)
+        {
+            allowed.UnionWith(["LICENSE", "README.md", "THIRD-PARTY-NOTICES.md", $"lib/net10.0/{id}.dll", $"lib/net10.0/{id}.xml"]);
+            if (!isSqlite) allowed.UnionWith(["third-party/publicsuffix/LICENSE", "third-party/publicsuffix/public_suffix_list.dat"]);
+        }
+        Check(archive.Entries.Select(e => e.FullName).Distinct(StringComparer.Ordinal).Count() == archive.Entries.Count, "No duplicate package entries");
+        foreach (var entry in archive.Entries)
+        {
+            var metadata = entry.FullName.StartsWith("package/services/metadata/core-properties/", StringComparison.Ordinal)
+                && entry.FullName.EndsWith(".psmdcp", StringComparison.Ordinal) && !entry.FullName.Contains("..");
+            Check(allowed.Contains(entry.FullName) || metadata, "Only runtime, license and symbol files are shipped: " + entry.FullName);
+        }
     }
 
     private static byte[] Read(ZipArchive archive, string path)

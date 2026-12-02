@@ -7,7 +7,7 @@ PasskeySharp is an in-process C# WebAuthn software authenticator SDK targeting .
 ## Install
 
 ```sh
-dotnet add package PasskeySharp --prerelease
+dotnet add package PasskeySharp --version 0.1.0-preview.3
 ```
 
 ## High-level API
@@ -69,4 +69,6 @@ PasskeySharp source code is MIT licensed. The embedded Public Suffix List remain
 
 Portable PDBs include SourceLink metadata and embedded product source. A separate symbol package is also produced. GitHub Actions builds published packages from the source commit shown in the workflow run. Local packaging requires a clean committed tree; remote source retrieval requires that commit to be pushed. Package validation checks embedded source and commit mapping offline. Embedded source supports offline inspection/debugging.
 
-The runtime dependencies are System.Formats.Cbor, Nager.PublicSuffix and BouncyCastle.Cryptography. Fido2, python-fido2 and test frameworks are validation-only dependencies.
+The runtime dependencies are System.Formats.Cbor, Nager.PublicSuffix and BouncyCastle.Cryptography. Fido2, python-fido2 and test frameworks are validation-only dependencies. The package has no SQLite or ASP.NET Core dependency.
+
+The separate interactive local REST host and Python caller sample are distributed as versioned repository source, not inside this package or as an additional NuGet ID. See the repository's stage 5 guide and CHANGELOG. They are optional; ordinary SDK consumers do not start an HTTP service. Research, tests and internal validation artifacts are not included in the SDK or symbol packages.

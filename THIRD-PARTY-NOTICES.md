@@ -36,6 +36,8 @@ These remain separate NuGet dependencies, not copied sources. The SQLite family 
 
 ## Development-only dependencies
 
+The separate stage 5 API host references Microsoft.AspNetCore.OpenApi 10.0.15 and its Microsoft.OpenApi 2.13.0 dependency (MIT). They are not dependencies of the PasskeySharp or PasskeySharp.Storage.Sqlite SDK packages. API integration validation adds Microsoft.AspNetCore.TestHost 10.0.15 (MIT) only to the test project. The Python API sample itself uses the standard library.
+
 Fido2 / Fido2.Models (MIT), NSec.Cryptography (MIT), libsodium (ISC), xUnit v3 and its runner/analyzers (Apache-2.0), and Microsoft test infrastructure (MIT) are used in validation. They are not dependencies or contents of the PasskeySharp package.
 
 Fixed versions and content hashes are recorded in Directory.Packages.props and packages.lock.json. No GPL or unlicensed research-project implementation has been copied into the product.

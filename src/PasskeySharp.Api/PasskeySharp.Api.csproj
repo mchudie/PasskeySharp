@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <InternalsVisibleTo Include="PasskeySharp.IntegrationTests" />
+  </ItemGroup>
+</Project>

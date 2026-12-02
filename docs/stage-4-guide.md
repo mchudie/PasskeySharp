@@ -1,6 +1,6 @@
 # 阶段 4：多算法与加密备份使用指南
 
-这是 0.1.0-preview.3 开发源码的说明，尚未发布新 NuGet 包。已发布 preview.2 不包含此处新增算法、升级和备份 API。先审阅 [ADR 0004](decisions/0004-stage-4-algorithms-backups.md) 与 [C01–C12 验证记录](validation/phase-4-results.md)。
+这是 0.1.0-preview.3 的多算法与备份 SDK 说明。旧 preview.2 不包含此处新增算法、升级和备份 API。先审阅 [ADR 0004](decisions/0004-stage-4-algorithms-backups.md) 与 [C01–C12 验证记录](validation/phase-4-results.md)；独立本地 API 宿主见[阶段 5 指南](stage-5-guide.md)。
 
 ## 测试环境
 

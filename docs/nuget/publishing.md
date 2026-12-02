@@ -8,7 +8,7 @@
 
 1. 将要发布的源码、包说明和 release notes 提交到 `main`。
 2. 打开发布入口，点击 **Run workflow**，分支选 `main`。
-3. 填写 `version`，例如 `0.1.0-preview.2`。使用三段数字，可加小写预发布后缀；不接受 `v` 前缀、前导零或 `+` 构建元数据。
+3. 填写 `version`，例如 `0.1.0-preview.3`。使用三段数字，可加小写预发布后缀；不接受 `v` 前缀、前导零或 `+` 构建元数据。
 4. `publish` 默认不勾选：构建、测试、打包、验证实际包，并检查 NuGet OIDC 登录，**不会上传包**。
 5. 正式发布时勾选 `publish`。该次运行会重新执行完整验证，然后按顺序上传 `PasskeySharp`、`PasskeySharp.Storage.Sqlite`，以及它们同名的 `.snupkg` 符号包。两包上传不是原子事务；适配器失败时不能把已成功上传的主包覆盖重发。
 
@@ -42,7 +42,9 @@ NuGet.org 的 **Trusted Publishing** 策略：
 
 ## 验证与产物
 
-构建任务运行 `eng/pack-preview.ps1 -Version <version>`，执行锁定依赖恢复、Release 构建、全部测试、两个包的打包，以及 .NET 10/11 上三个隔离项目场景的 PackageReference 验证：仅主包不解析到 SQLite/BC、主包独立 RP 注册/认证、仅引用 SQLite 适配器创建保险库并在新进程恢复认证。每个场景独享空缓存和 package source mapping。验证还包含包身份、许可、README/XML 文档、符号、SourceLink、嵌入源码及实际加载程序集的 hash。
+构建任务运行 `eng/pack-preview.ps1 -Version <version>`，执行锁定依赖恢复、Release 构建、全部测试、两个包的打包，以及 .NET 10/11 上三个隔离项目场景的 PackageReference 验证：仅主包不解析到 SQLite/ASP.NET Core（BouncyCastle 用于 Ed25519）、主包三算法独立 RP 注册/认证、仅引用 SQLite 适配器创建保险库并在新进程恢复认证及导入备份。每个场景独享空缓存和 package source mapping。验证还包含包身份、许可、README/XML 文档、包条目白名单、符号、SourceLink、嵌入源码及实际加载程序集的 hash。
+
+preview.3 继续只发布两个 SDK NuGet ID。API 宿主的 IsPackable 明确为 false；它与 Python 示例通过版本 tag 的仓库源码交付，不提供新 NuGet 包、安装器或跨平台二进制包。源码归档保留研究和测试供开发使用；这些内容及内部 artifacts 不进入 NuGet/符号负载。后者的 PDB 只嵌入对应产品 C# 源码及编译器生成文件。
 
 构建任务没有 OIDC 权限。认证/发布任务只下载本次运行的产物，核对源码提交和 SHA-256，再调用官方 `NuGet/login` 换取临时凭据。所有外部 Actions 固定到提交 SHA；发布凭据不写入产物。
 
@@ -54,7 +56,7 @@ NuGet.org 的 **Trusted Publishing** 策略：
 # 默认使用 Directory.Build.props 中的版本
 pwsh -File eng/pack-preview.ps1
 # 为指定版本构建和验证，不上传包
-pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.2
+pwsh -File eng/pack-preview.ps1 -Version 0.1.0-preview.3
 ```
 
 本地脚本不触发 GitHub Actions，也不上传包；远程源码下载不在包消费验证范围内。

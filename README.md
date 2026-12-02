@@ -1,6 +1,6 @@
 # PasskeySharp
 
-**早期预览，不宣称生产可用。当前源码为阶段 4 / 0.1.0-preview.3 开发版，尚未发布。NuGet.org 上的阶段 3 版本为 0.1.0-preview.2，不包含新增算法与备份 API。API 与保险库格式仍可能变化，仅使用可丢弃测试凭据。**
+**0.1.0-preview.3 早期预览，不宣称生产可用。SDK 增加多算法与加密备份；独立本地 API 宿主通过版本化仓库源码提供。API 与保险库格式仍可能变化，仅使用可丢弃测试凭据。**
 
 PasskeySharp 是可以直接嵌入普通 .NET 进程的 WebAuthn 软件认证器 SDK。最低目标 .NET 10；目前实际验证范围为 Windows x64 上的 .NET 10/11。
 
@@ -40,12 +40,12 @@ dotnet run --project samples/PasskeySharp.SdkExample -- https://login.example.co
 
 ## 安装与预览包
 
-预览包：[PasskeySharp](https://www.nuget.org/packages/PasskeySharp/0.1.0-preview.2)、[PasskeySharp.Storage.Sqlite](https://www.nuget.org/packages/PasskeySharp.Storage.Sqlite/0.1.0-preview.2)。按需安装指定版本：
+预览包：[PasskeySharp](https://www.nuget.org/packages/PasskeySharp/0.1.0-preview.3)、[PasskeySharp.Storage.Sqlite](https://www.nuget.org/packages/PasskeySharp.Storage.Sqlite/0.1.0-preview.3)。按需安装指定版本，变更见 [CHANGELOG](CHANGELOG.md)：
 
 ```powershell
-dotnet add package PasskeySharp --version 0.1.0-preview.2
+dotnet add package PasskeySharp --version 0.1.0-preview.3
 # 需要持久化时，适配器会同时依赖主包
-dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
+dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.3
 ```
 
 实际发布提交、上传与下载校验和、NuGet.org 隔离缓存安装结果见 [preview.2 发布记录](docs/validation/preview-2-publication.md)。发布过程中采用上游 SQLite 修复解决了 Windows WAL 重开问题。打包后的独立消费测试由 [eng/pack-preview.ps1](eng/pack-preview.ps1)运行，使用实际 PackageReference、隔离缓存和明确的包源映射。
@@ -73,11 +73,17 @@ dotnet add package PasskeySharp.Storage.Sqlite --version 0.1.0-preview.2
 - 锁库/改密使既有授权会话失效；元数据查询不解密私钥。密码验证的重试退避只对当前实例生效，不能代替强密码或阻止离线尝试。整库旧快照回滚、已返回的私钥内存副本和系统转储不在保护保证内。
 - 纯软件进程不能提供硬件不可导出保证，未取得 FIDO 认证。
 
-## 当前源码支持剖面（阶段 4 开发版）
+## 阶段 5：受控本地 API
+
+PasskeySharp.Api 是独立的 HTTPS loopback 宿主，以版本化仓库源码交付，不进入 SDK NuGet 包，也不另发 API NuGet 或平台二进制包。应用通过本地终端配对并获得受限令牌；注册、认证和管理操作绑定调用者、精确 RP/可信 Origin、原保险库会话和期限。密码及确认只在服务终端发生，结果由所属应用一次领取。服务还提供实际能力描述、非秘密操作状态、受保护 OpenAPI 和 Python 示例。
+
+启动与请求流程见[阶段 5 指南](docs/stage-5-guide.md)，设计边界见 [ADR 0005](docs/decisions/0005-stage-5-local-api.md)，实测范围见[阶段 5 验收记录](docs/validation/phase-5-results.md)。普通 SDK 消费无需启动 API，主包不引入 ASP.NET Core。该服务目前要求真实本地交互，不提供测试开关、网页 CORS 接入或匿名 token bootstrap。
+
+## 当前版本支持剖面（阶段 5 早期预览）
 
 ES256/P-256 + SHA-256、RS256/RSA PKCS#1 v1.5 + SHA-256、pure Ed25519（COSE -8）；none attestation；可发现凭据；RP 隔离；allow/exclude；账号选择；同 RP/user handle 原子替换。counter 恒为 0、BE=1；BS 在新建时为 0，在成功备份/导入后为 1，可由可信宿主在备份不可用时重置。
 
-尚未实现：自动同步、认证器 REST、Docker、CTAP、浏览器扩展/OS provider。不会自动接管 navigator.credentials。演示 RP 是独立验证网站，其端点不提供私钥签名服务。
+尚未实现：自动同步、Docker、CTAP、虚拟测试 SDK、浏览器扩展/OS provider。不会自动接管 navigator.credentials。演示 RP 是独立验证网站，其端点不提供私钥签名服务。Chromium 虚拟认证器的后续方向与验收门槛保留在[专题调研](docs/research/05-chromium-virtual-authenticator.md)，不自动扩大当前阶段范围。
 
 仅支持普通显式交互和 platform。注册接受省略 `attestation`、`"none"` 或 `"direct"`，实际始终返回 `fmt: "none"`、空 `attStmt` 和全零 AAGUID，不生成证明签名、证书链或硬件/企业证明。RP 必须按自身策略接受 `none` 才能完成注册；要求受信证明或指定认证器的服务端仍可拒绝。详见 [attestation 请求与服务端策略](docs/stage-4-guide.md#attestation-请求与服务端策略)。
 
@@ -94,8 +100,9 @@ Linux、macOS、AOT、trimming、WASM、真实网站浏览器接入尚未实测�
 | src/PasskeySharp/Core | 认证器、密钥、存储/交互契约、协议字节 |
 | src/PasskeySharp/WebAuthn | 高级 SDK、JSON、可信上下文和域校验 |
 | src/PasskeySharp.Storage.Sqlite | 可选保险库、事务、密码解锁/UV 与会话失效 |
+| src/PasskeySharp.Api | 受控本地 HTTPS 宿主、应用配对与操作生命周期 |
 | tests/PasskeySharp.Core.Tests | 编码、签名、隔离、授权、取消、存储与并发 |
-| tests/PasskeySharp.IntegrationTests | 独立 Fido2 RP、输入与域策略、SDK 使用体验 |
+| tests/PasskeySharp.IntegrationTests | 独立 Fido2 RP、输入与域策略、SDK 使用体验及 API 安全/生命周期 |
 | tests/PasskeySharp.Storage.Tests | 持久化、秘密检查、故障恢复及独立进程闭环 |
 | tests/PasskeySharp.ProcessHarness | 仅供测试的自动化子进程，不是产品入口 |
 | tests/PasskeySharp.LegacyFixture | 通过已发布 preview.2 创建真实旧库，验证升级兼容性 |
@@ -104,6 +111,7 @@ Linux、macOS、AOT、trimming、WASM、真实网站浏览器接入尚未实测�
 | samples/PasskeySharp.SdkExample | 可选的宿主接入示例 |
 | samples/PasskeySharp.Demo.Client | 本地终端确认与真实密码验证 |
 | samples/PasskeySharp.Demo.RelyingParty | 独立 Fido2 验证网站，不持有 passkey 私钥 |
+| samples/PasskeySharp.Api.Python | 使用标准库和真实 TLS 校验的原生 API 调用方示例 |
 
 global.json 固定 .NET SDK 11.0.100（允许同 feature band 补丁）。产品库仅目标 net10.0；测试/包消费覆盖 net10.0 与 net11.0，因此执行完整验证需这两代运行时。
 

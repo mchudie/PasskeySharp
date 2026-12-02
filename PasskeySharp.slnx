@@ -5,6 +5,7 @@
     <Project Path="samples/PasskeySharp.SdkExample/PasskeySharp.SdkExample.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/PasskeySharp.Api/PasskeySharp.Api.csproj" />
     <Project Path="src/PasskeySharp/PasskeySharp.csproj" />
     <Project Path="src/PasskeySharp.Storage.Sqlite/PasskeySharp.Storage.Sqlite.csproj" />
   </Folder>
